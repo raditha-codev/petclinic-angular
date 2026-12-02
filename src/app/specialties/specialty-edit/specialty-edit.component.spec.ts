@@ -16,66 +16,96 @@
  *
  */
 
-/* tslint:disable:no-unused-variable */
-
 /**
  * @author Vitaliy Fedoriv
  */
 
-import { ComponentFixture, TestBed, waitForAsync } from '@angular/core/testing';
+import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
 import {CUSTOM_ELEMENTS_SCHEMA} from '@angular/core';
-import {Specialty} from '../specialty';
-import {SpecialtyEditComponent} from './specialty-edit.component';
-import {SpecialtyService} from '../specialty.service';
 import {FormsModule} from '@angular/forms';
 import {ActivatedRoute, Router} from '@angular/router';
-import {ActivatedRouteStub, RouterStub} from '../../testing/router-stubs';
-import {Observable, of} from 'rxjs';
-import Spy = jasmine.Spy;
+import {By} from '@angular/platform-browser';
+import {of, throwError} from 'rxjs';
 
-class SpecialityServiceStub {
-  getSpecialtyById(specId: string): Observable<Specialty> {
-    return of();
-  }
-}
+import {SpecialtyEditComponent} from './specialty-edit.component';
+import {SpecialtyService} from '../specialty.service';
+import {Specialty} from '../specialty';
 
 describe('SpecialtyEditComponent', () => {
   let component: SpecialtyEditComponent;
   let fixture: ComponentFixture<SpecialtyEditComponent>;
-  let specialtyService: SpecialtyService;
-  let spy: Spy;
-  let testSpecialty: Specialty;
+  let specialtyService: jasmine.SpyObj<SpecialtyService>;
+  let router: jasmine.SpyObj<Router>;
+  const testSpecialty: Specialty = {id: 1, name: 'radiology'};
 
   beforeEach(waitForAsync(() => {
+    specialtyService = jasmine.createSpyObj<SpecialtyService>('SpecialtyService', ['getSpecialtyById', 'updateSpecialty']);
+    specialtyService.getSpecialtyById.and.returnValue(of(testSpecialty));
+    router = jasmine.createSpyObj<Router>('Router', ['navigate']);
     TestBed.configureTestingModule({
       declarations: [SpecialtyEditComponent],
       schemas: [CUSTOM_ELEMENTS_SCHEMA],
       imports: [FormsModule],
       providers: [
-        {provide: SpecialtyService, useClass: SpecialityServiceStub},
-        {provide: Router, useClass: RouterStub},
-        {provide: ActivatedRoute, useClass: ActivatedRouteStub}
-      ]
-    })
-      .compileComponents();
+        {provide: SpecialtyService, useValue: specialtyService},
+        {provide: Router, useValue: router},
+        {provide: ActivatedRoute, useValue: {snapshot: {params: {id: '1'}}}},
+      ],
+    }).compileComponents();
   }));
 
   beforeEach(() => {
     fixture = TestBed.createComponent(SpecialtyEditComponent);
     component = fixture.componentInstance;
-    testSpecialty = {
-      id: 1,
-      name: 'test'
-    };
-
-    specialtyService = fixture.debugElement.injector.get(SpecialtyService);
-    spy = spyOn(specialtyService, 'getSpecialtyById')
-      .and.returnValue(of(testSpecialty));
-
-    fixture.detectChanges();
+    spyOn(console, 'log');
   });
 
   it('should create SpecialtyEditComponent', () => {
+    fixture.detectChanges();
     expect(component).toBeTruthy();
+  });
+
+  it('loads the specialty from the route id on init', () => {
+    fixture.detectChanges();
+
+    expect(specialtyService.getSpecialtyById).toHaveBeenCalledOnceWith('1');
+    expect(component.specialty).toEqual(testSpecialty);
+  });
+
+  it('sets errorMessage when loading fails', () => {
+    specialtyService.getSpecialtyById.and.returnValue(throwError(() => 'not found'));
+
+    fixture.detectChanges();
+
+    expect(component.errorMessage).toBe('not found');
+  });
+
+  it('onSubmit updates the specialty and navigates back to the list', () => {
+    specialtyService.updateSpecialty.and.returnValue(of(testSpecialty));
+    fixture.detectChanges();
+
+    component.onSubmit({id: 1, name: 'surgery'});
+
+    expect(specialtyService.updateSpecialty).toHaveBeenCalledOnceWith('1', {id: 1, name: 'surgery'});
+    expect(router.navigate).toHaveBeenCalledWith(['/specialties']);
+  });
+
+  it('onSubmit sets errorMessage and does not navigate when the update fails', () => {
+    specialtyService.updateSpecialty.and.returnValue(throwError(() => 'update failed'));
+    fixture.detectChanges();
+
+    component.onSubmit({id: 1, name: 'surgery'});
+
+    expect(component.errorMessage).toBe('update failed');
+    expect(router.navigate).not.toHaveBeenCalled();
+  });
+
+  it('Cancel button navigates back to the list', () => {
+    fixture.detectChanges();
+    fixture.debugElement.queryAll(By.css('button'))
+      .find((b) => b.nativeElement.textContent.trim() === 'Cancel')
+      .triggerEventHandler('click', null);
+
+    expect(router.navigate).toHaveBeenCalledWith(['/specialties']);
   });
 });

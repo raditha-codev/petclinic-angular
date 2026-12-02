@@ -16,51 +16,41 @@
  *
  */
 
-/* tslint:disable:no-unused-variable */
-
 /**
  * @author Vitaliy Fedoriv
  */
 
-import { ComponentFixture, TestBed, waitForAsync } from '@angular/core/testing';
-import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
+import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
+import {CUSTOM_ELEMENTS_SCHEMA} from '@angular/core';
+import {FormsModule} from '@angular/forms';
+import {Router} from '@angular/router';
+import {By} from '@angular/platform-browser';
+import {of, throwError} from 'rxjs';
 
-import { PetListComponent } from './pet-list.component';
-import { FormsModule } from '@angular/forms';
-import { PetService } from '../pet.service';
-import { ActivatedRoute, Router } from '@angular/router';
-import { ActivatedRouteStub, RouterStub } from '../../testing/router-stubs';
-import { Pet } from '../pet';
-import { Observable, of } from 'rxjs';
-import Spy = jasmine.Spy;
-
-class PetServiceStub {
-  deletePet(petId: string): Observable<number> {
-    return of();
-  }
-}
+import {PetListComponent} from './pet-list.component';
+import {PetService} from '../pet.service';
+import {Pet} from '../pet';
 
 describe('PetListComponent', () => {
   let component: PetListComponent;
   let fixture: ComponentFixture<PetListComponent>;
+  let petService: jasmine.SpyObj<PetService>;
+  let router: jasmine.SpyObj<Router>;
   let inputPet: Pet;
-  let petService: PetService;
-  let spy: Spy;
 
-  beforeEach(
-    waitForAsync(() => {
-      TestBed.configureTestingModule({
-        declarations: [PetListComponent],
-        schemas: [CUSTOM_ELEMENTS_SCHEMA],
-        imports: [FormsModule],
-        providers: [
-          { provide: PetService, useClass: PetServiceStub },
-          { provide: Router, useClass: RouterStub },
-          { provide: ActivatedRoute, useClass: ActivatedRouteStub },
-        ],
-      }).compileComponents();
-    })
-  );
+  beforeEach(waitForAsync(() => {
+    petService = jasmine.createSpyObj<PetService>('PetService', ['deletePet']);
+    router = jasmine.createSpyObj<Router>('Router', ['navigate']);
+    TestBed.configureTestingModule({
+      declarations: [PetListComponent],
+      schemas: [CUSTOM_ELEMENTS_SCHEMA],
+      imports: [FormsModule],
+      providers: [
+        {provide: PetService, useValue: petService},
+        {provide: Router, useValue: router},
+      ],
+    }).compileComponents();
+  }));
 
   beforeEach(() => {
     fixture = TestBed.createComponent(PetListComponent);
@@ -69,33 +59,52 @@ describe('PetListComponent', () => {
       id: 1,
       name: 'Leo',
       birthDate: '2010-09-07',
-      type: { id: 1, name: 'cat' },
+      type: {id: 1, name: 'cat'},
       ownerId: 1,
-      owner: {
-        id: 1,
-        firstName: 'George',
-        lastName: 'Franklin',
-        address: '110 W. Liberty St.',
-        city: 'Madison',
-        telephone: '6085551023',
-        pets: null,
-      },
-      visits: null,
+      owner: null,
+      visits: [],
     };
     component.pet = inputPet;
-    petService = fixture.debugElement.injector.get(PetService);
-    spy = spyOn(petService, 'deletePet').and.returnValue(of(1));
-
     fixture.detectChanges();
   });
+
+  function clickButton(text: string) {
+    fixture.debugElement.queryAll(By.css('button'))
+      .find((b) => b.nativeElement.textContent.trim() === text)
+      .triggerEventHandler('click', null);
+  }
 
   it('should create PetListComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  it('should call deletePet() method', () => {
-    fixture.detectChanges();
-    component.deletePet(component.pet);
-    expect(spy.calls.any()).toBe(true, 'deletePet called');
+  it('Delete Pet button deletes the pet and clears it', () => {
+    petService.deletePet.and.returnValue(of(204));
+
+    clickButton('Delete Pet');
+
+    expect(petService.deletePet).toHaveBeenCalledOnceWith('1');
+    expect(component.deleteSuccess).toBeTrue();
+    expect(component.pet).toEqual({} as Pet);
+  });
+
+  it('sets errorMessage and keeps the pet when deletion fails', () => {
+    petService.deletePet.and.returnValue(throwError(() => 'delete failed'));
+
+    component.deletePet(inputPet);
+
+    expect(component.errorMessage).toBe('delete failed');
+    expect(component.deleteSuccess).toBeFalse();
+    expect(component.pet).toBe(inputPet);
+  });
+
+  it('Edit Pet button navigates to the pet edit page', () => {
+    clickButton('Edit Pet');
+    expect(router.navigate).toHaveBeenCalledWith(['/pets', 1, 'edit']);
+  });
+
+  it('Add Visit button navigates to the add visit page', () => {
+    clickButton('Add Visit');
+    expect(router.navigate).toHaveBeenCalledWith(['/pets', 1, 'visits', 'add']);
   });
 });
