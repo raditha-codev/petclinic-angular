@@ -16,99 +16,100 @@
  *
  */
 
-/* tslint:disable:no-unused-variable */
-
 /**
  * @author Vitaliy Fedoriv
  */
 
-import { ComponentFixture, TestBed, waitForAsync } from '@angular/core/testing';
+import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
 import {CUSTOM_ELEMENTS_SCHEMA} from '@angular/core';
+import {FormsModule} from '@angular/forms';
+import {Router} from '@angular/router';
+import {By} from '@angular/platform-browser';
+import {of, throwError} from 'rxjs';
 
 import {VisitListComponent} from './visit-list.component';
-import {FormsModule} from '@angular/forms';
 import {VisitService} from '../visit.service';
-import {ActivatedRoute, Router} from '@angular/router';
-import {ActivatedRouteStub, RouterStub} from '../../testing/router-stubs';
 import {Visit} from '../visit';
-import {Pet} from '../../pets/pet';
-import {Observable, of} from 'rxjs';
-import Spy = jasmine.Spy;
-
-class VisitServiceStub {
-  deleteVisit(visitId: string): Observable<number> {
-    return of();
-  }
-}
 
 describe('VisitListComponent', () => {
   let component: VisitListComponent;
   let fixture: ComponentFixture<VisitListComponent>;
-  let visitService: VisitService;
+  let visitService: jasmine.SpyObj<VisitService>;
+  let router: jasmine.SpyObj<Router>;
   let testVisits: Visit[];
-  let testPet: Pet;
-  let spy: Spy;
-  let responseStatus: number;
 
   beforeEach(waitForAsync(() => {
+    visitService = jasmine.createSpyObj<VisitService>('VisitService', ['deleteVisit']);
+    router = jasmine.createSpyObj<Router>('Router', ['navigate']);
     TestBed.configureTestingModule({
       declarations: [VisitListComponent],
       schemas: [CUSTOM_ELEMENTS_SCHEMA],
       imports: [FormsModule],
       providers: [
-        {provide: VisitService, useClass: VisitServiceStub},
-        {provide: Router, useClass: RouterStub},
-        {provide: ActivatedRoute, useClass: ActivatedRouteStub}
-      ]
-    })
-      .compileComponents();
+        {provide: VisitService, useValue: visitService},
+        {provide: Router, useValue: router},
+      ],
+    }).compileComponents();
   }));
 
   beforeEach(() => {
+    testVisits = [
+      {id: 1, date: '2016-09-07', description: 'rabies shot', pet: null},
+      {id: 2, date: '2017-03-04', description: 'spayed', pet: null},
+    ];
     fixture = TestBed.createComponent(VisitListComponent);
     component = fixture.componentInstance;
-    testPet = {
-      id: 1,
-      name: 'Leo',
-      birthDate: '2010-09-07',
-      type: {id: 1, name: 'cat'},
-      ownerId: 1,
-      owner: {
-        id: 1,
-        firstName: 'George',
-        lastName: 'Franklin',
-        address: '110 W. Liberty St.',
-        city: 'Madison',
-        telephone: '6085551023',
-        pets: null
-      },
-      visits: null
-    };
-    testVisits =  [{
-      id: 1,
-      date: '2016-09-07',
-      description: '',
-      pet: testPet
-    }];
-
-    visitService = fixture.debugElement.injector.get(VisitService);
-    responseStatus = 204; // success delete return NO_CONTENT
     component.visits = testVisits;
-
-    spy = spyOn(visitService, 'deleteVisit')
-      .and.returnValue(of(responseStatus));
-
+    spyOn(console, 'log');
     fixture.detectChanges();
   });
+
+  function clickButton(text: string, index = 0) {
+    fixture.debugElement.queryAll(By.css('button'))
+      .filter((b) => b.nativeElement.textContent.trim() === text)[index]
+      .triggerEventHandler('click', null);
+  }
 
   it('should create VisitListComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  it('should call deleteVisit() method', () => {
-    fixture.detectChanges();
-    component.deleteVisit(component.visits[0]);
-    expect(spy.calls.any()).toBe(true, 'deleteVisit called');
+  it('renders one row per visit', () => {
+    expect(fixture.debugElement.queryAll(By.css('tr')).filter((r) => r.query(By.css('button'))).length).toBe(2);
   });
 
+  it('Delete Visit button removes the visit from the list', () => {
+    visitService.deleteVisit.and.returnValue(of(null));
+
+    clickButton('Delete Visit', 0);
+
+    expect(visitService.deleteVisit).toHaveBeenCalledOnceWith('1');
+    expect(component.responseStatus).toBeNull();
+    expect(component.visits.map((v) => v.id)).toEqual([2]);
+    expect(component.noVisits).toBeFalse();
+  });
+
+  it('sets noVisits once the last visit is deleted', () => {
+    visitService.deleteVisit.and.returnValue(of(null));
+
+    component.deleteVisit(testVisits[0]);
+    component.deleteVisit(testVisits[0]);
+
+    expect(component.visits.length).toBe(0);
+    expect(component.noVisits).toBeTrue();
+  });
+
+  it('keeps the list and sets errorMessage when deletion fails', () => {
+    visitService.deleteVisit.and.returnValue(throwError(() => 'delete failed'));
+
+    component.deleteVisit(testVisits[0]);
+
+    expect(component.errorMessage).toBe('delete failed');
+    expect(component.visits.length).toBe(2);
+  });
+
+  it('Edit Visit button navigates to the visit edit page', () => {
+    clickButton('Edit Visit', 1);
+    expect(router.navigate).toHaveBeenCalledWith(['/visits', 2, 'edit']);
+  });
 });

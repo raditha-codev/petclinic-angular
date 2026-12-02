@@ -16,56 +16,113 @@
  *
  */
 
-/* tslint:disable:no-unused-variable */
-
 /**
  * @author Vitaliy Fedoriv
  */
 
-import { ComponentFixture, TestBed, waitForAsync } from '@angular/core/testing';
+import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
 import {CUSTOM_ELEMENTS_SCHEMA} from '@angular/core';
+import {FormsModule} from '@angular/forms';
+import {Router} from '@angular/router';
+import {By} from '@angular/platform-browser';
+import {of, throwError} from 'rxjs';
 
 import {VetListComponent} from './vet-list.component';
-import {FormsModule} from '@angular/forms';
 import {VetService} from '../vet.service';
-import {ActivatedRoute, Router} from '@angular/router';
-import {ActivatedRouteStub, RouterStub} from '../../testing/router-stubs';
 import {Vet} from '../vet';
-import {Observable, of} from 'rxjs/index';
-
-class VetServiceStub {
-  getVets(): Observable<Vet[]> {
-    return of();
-  }
-}
 
 describe('VetListComponent', () => {
   let component: VetListComponent;
   let fixture: ComponentFixture<VetListComponent>;
-  let vetService: VetService;
+  let vetService: jasmine.SpyObj<VetService>;
+  let router: jasmine.SpyObj<Router>;
+  let testVets: Vet[];
 
   beforeEach(waitForAsync(() => {
+    vetService = jasmine.createSpyObj<VetService>('VetService', ['getVets', 'deleteVet']);
+    router = jasmine.createSpyObj<Router>('Router', ['navigate']);
     TestBed.configureTestingModule({
       declarations: [VetListComponent],
       schemas: [CUSTOM_ELEMENTS_SCHEMA],
       imports: [FormsModule],
       providers: [
-        {provide: VetService, useClass: VetServiceStub},
-        {provide: Router, useClass: RouterStub},
-        {provide: ActivatedRoute, useClass: ActivatedRouteStub}
-      ]
-    })
-      .compileComponents();
+        {provide: VetService, useValue: vetService},
+        {provide: Router, useValue: router},
+      ],
+    }).compileComponents();
   }));
 
   beforeEach(() => {
+    testVets = [
+      {id: 1, firstName: 'James', lastName: 'Carter', specialties: []},
+      {id: 2, firstName: 'Helen', lastName: 'Leary', specialties: [{id: 1, name: 'radiology'}]},
+    ];
+    vetService.getVets.and.returnValue(of(testVets));
     fixture = TestBed.createComponent(VetListComponent);
     component = fixture.componentInstance;
-    vetService = fixture.debugElement.injector.get(VetService);
-    fixture.detectChanges();
   });
 
-  it('should create', () => {
+  function clickButton(text: string, index = 0) {
+    fixture.debugElement.queryAll(By.css('button'))
+      .filter((b) => b.nativeElement.textContent.trim() === text)[index]
+      .triggerEventHandler('click', null);
+  }
+
+  it('should create VetListComponent', () => {
+    fixture.detectChanges();
     expect(component).toBeTruthy();
+  });
+
+  it('loads vets on init and marks the data as received', () => {
+    fixture.detectChanges();
+
+    expect(vetService.getVets).toHaveBeenCalledTimes(1);
+    expect(component.vets).toEqual(testVets);
+    expect(component.isVetDataReceived).toBeTrue();
+    expect(fixture.nativeElement.textContent).toContain('radiology');
+  });
+
+  it('sets errorMessage and still marks data as received when loading fails', () => {
+    vetService.getVets.and.returnValue(throwError(() => 'server down'));
+
+    fixture.detectChanges();
+
+    expect(component.errorMessage).toBe('server down');
+    expect(component.isVetDataReceived).toBeTrue();
+  });
+
+  it('Delete Vet button removes the vet from the list', () => {
+    vetService.deleteVet.and.returnValue(of(null));
+    fixture.detectChanges();
+
+    clickButton('Delete Vet', 0);
+
+    expect(vetService.deleteVet).toHaveBeenCalledOnceWith('1');
+    expect(component.responseStatus).toBeNull();
+    expect(component.vets.map((v) => v.id)).toEqual([2]);
+  });
+
+  it('keeps the list and sets errorMessage when deletion fails', () => {
+    vetService.deleteVet.and.returnValue(throwError(() => 'delete failed'));
+    fixture.detectChanges();
+
+    component.deleteVet(testVets[0]);
+
+    expect(component.errorMessage).toBe('delete failed');
+    expect(component.vets.length).toBe(2);
+  });
+
+  it('Edit Vet button navigates to the vet edit page', () => {
+    fixture.detectChanges();
+    clickButton('Edit Vet', 1);
+    expect(router.navigate).toHaveBeenCalledWith(['/vets', 2, 'edit']);
+  });
+
+  it('Home and Add Vet buttons navigate', () => {
+    fixture.detectChanges();
+    clickButton('Home');
+    clickButton('Add Vet');
+    expect(router.navigate).toHaveBeenCalledWith(['/welcome']);
+    expect(router.navigate).toHaveBeenCalledWith(['/vets/add']);
   });
 });

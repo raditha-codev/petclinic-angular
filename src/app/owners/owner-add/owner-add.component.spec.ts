@@ -16,93 +16,131 @@
  *
  */
 
-/* tslint:disable:no-unused-variable */
-
 /**
  * @author Vitaliy Fedoriv
  */
 
-import { async, ComponentFixture, TestBed, waitForAsync } from '@angular/core/testing';
-import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
-import { OwnerAddComponent } from './owner-add.component';
-import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
-import { OwnerService } from '../owner.service';
-import { RouterTestingModule } from '@angular/router/testing';
-import { RouterStub } from '../../testing/router-stubs';
-import { Owner } from '../owner';
-import { Observable, of } from 'rxjs';
-import { By } from '@angular/platform-browser';
-import { OwnersRoutingModule } from '../owners-routing.module';
-import { OwnerListComponent } from '../owner-list/owner-list.component';
+import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
+import {CUSTOM_ELEMENTS_SCHEMA} from '@angular/core';
+import {FormsModule} from '@angular/forms';
+import {provideRouter, Router} from '@angular/router';
+import {By} from '@angular/platform-browser';
+import {of, throwError} from 'rxjs';
 
-class OwnserServiceStub {
-  addOwner(owner: Owner): Observable<Owner> {
-    return of(owner);
-  }
-}
+import {OwnerAddComponent} from './owner-add.component';
+import {OwnerService} from '../owner.service';
+import {Owner} from '../owner';
 
 describe('OwnerAddComponent', () => {
   let component: OwnerAddComponent;
   let fixture: ComponentFixture<OwnerAddComponent>;
+  let ownerService: jasmine.SpyObj<OwnerService>;
   let router: Router;
-  beforeEach(
-    waitForAsync(() => {
-      TestBed.configureTestingModule({
-        declarations: [OwnerAddComponent],
-        schemas: [CUSTOM_ELEMENTS_SCHEMA],
-        imports: [FormsModule, RouterTestingModule],
-        providers: [
-          { provide: OwnerService, useClass: OwnserServiceStub },
-          { provide: Router, useClass: RouterStub },
-        ],
-      }).compileComponents();
-    })
-  );
 
-  beforeEach(
-    waitForAsync(() => {
-      TestBed.configureTestingModule({
-        declarations: [OwnerAddComponent],
-        schemas: [CUSTOM_ELEMENTS_SCHEMA],
-        imports: [FormsModule, RouterTestingModule],
-        providers: [
-          { provide: OwnerService, useClass: OwnserServiceStub },
-          { provide: Router, useClass: RouterStub },
-        ],
-      }).compileComponents();
-    })
-  );
+  const savedOwner: Owner = {
+    id: 11,
+    firstName: 'George',
+    lastName: 'Franklin',
+    address: '110 W. Liberty St.',
+    city: 'Madison',
+    telephone: '6085551023',
+    pets: [],
+  };
+
+  beforeEach(waitForAsync(() => {
+    ownerService = jasmine.createSpyObj<OwnerService>('OwnerService', ['addOwner']);
+    TestBed.configureTestingModule({
+      declarations: [OwnerAddComponent],
+      schemas: [CUSTOM_ELEMENTS_SCHEMA],
+      imports: [FormsModule],
+      providers: [provideRouter([]), {provide: OwnerService, useValue: ownerService}],
+    }).compileComponents();
+  }));
 
   beforeEach(() => {
     fixture = TestBed.createComponent(OwnerAddComponent);
     component = fixture.componentInstance;
+    router = TestBed.inject(Router);
+    spyOn(router, 'navigate');
     fixture.detectChanges();
-    router=TestBed.get(Router);
-    spyOn(router,'navigate');
   });
+
+  function setInput(selector: string, value: string) {
+    const input: HTMLInputElement = fixture.nativeElement.querySelector(selector);
+    input.value = value;
+    input.dispatchEvent(new Event('input'));
+  }
+
+  function fillValidForm() {
+    setInput('#firstName', 'George');
+    setInput('#lastName', 'Franklin');
+    setInput('#address', '110 W. Liberty St.');
+    setInput('#city', 'Madison');
+    setInput('#telephone', '6085551023');
+  }
+
+  function submitButton(): HTMLButtonElement {
+    return fixture.debugElement.queryAll(By.css('button'))[1].nativeElement;
+  }
 
   it('should create OwnerAddComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  
+  it('back button navigates to the owners list', () => {
+    fixture.debugElement.queryAll(By.css('button'))[0].triggerEventHandler('click', null);
 
-  it('back button routing', async() => {
-    let buttons = fixture.debugElement.queryAll(By.css('button'));
-    let backbutton = buttons[0];
-    backbutton.triggerEventHandler('click', null);
-    spyOn(component, 'gotoOwnersList').and.callThrough();
     expect(router.navigate).toHaveBeenCalledWith(['/owners']);
   });
 
- 
-  it('add owner', async(() => {
-    let buttons = fixture.debugElement.queryAll(By.css('button'));
-    let addOwnerButton = buttons[1].nativeElement;
-    spyOn(component, 'onSubmit');
-    addOwnerButton.click();
-    expect(component.onSubmit).toHaveBeenCalled();
-  }));
+  async function settle() {
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+  }
 
+  it('keeps the submit button disabled while the form is empty', async () => {
+    await settle();
+
+    expect(submitButton().disabled).toBeTrue();
+  });
+
+  it('keeps the submit button disabled when the telephone is not numeric', async () => {
+    await settle();
+    fillValidForm();
+    setInput('#telephone', 'abc');
+    await settle();
+
+    expect(submitButton().disabled).toBeTrue();
+  });
+
+  it('submits the form to OwnerService.addOwner and navigates to the owners list', async () => {
+    ownerService.addOwner.and.returnValue(of(savedOwner));
+    await settle();
+    fillValidForm();
+    await settle();
+    expect(submitButton().disabled).toBeFalse();
+
+    submitButton().click();
+
+    expect(ownerService.addOwner).toHaveBeenCalledOnceWith(jasmine.objectContaining({
+      id: null,
+      firstName: 'George',
+      lastName: 'Franklin',
+      address: '110 W. Liberty St.',
+      city: 'Madison',
+      telephone: '6085551023',
+    }));
+    expect(component.owner).toEqual(savedOwner);
+    expect(router.navigate).toHaveBeenCalledWith(['/owners']);
+  });
+
+  it('sets errorMessage and stays on the page when addOwner fails', () => {
+    ownerService.addOwner.and.returnValue(throwError(() => 'server returned code 400'));
+
+    component.onSubmit({firstName: 'George'} as Owner);
+
+    expect(component.errorMessage).toBe('server returned code 400');
+    expect(router.navigate).not.toHaveBeenCalled();
+  });
 });

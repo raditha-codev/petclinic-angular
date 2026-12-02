@@ -16,96 +16,155 @@
  *
  */
 
-/* tslint:disable:no-unused-variable */
-
 /**
  * @author Vitaliy Fedoriv
  */
 
-import { ComponentFixture, TestBed, waitForAsync } from '@angular/core/testing';
+import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
 import {CUSTOM_ELEMENTS_SCHEMA} from '@angular/core';
+import {FormsModule} from '@angular/forms';
+import {ActivatedRoute, Router} from '@angular/router';
+import {MatMomentDateModule} from '@angular/material-moment-adapter';
+import {MatDatepickerModule} from '@angular/material/datepicker';
+import {of, throwError} from 'rxjs';
 
 import {VisitAddComponent} from './visit-add.component';
-import {FormsModule} from '@angular/forms';
 import {VisitService} from '../visit.service';
+import {Visit} from '../visit';
 import {PetService} from '../../pets/pet.service';
-import {ActivatedRoute, Router} from '@angular/router';
-import {ActivatedRouteStub, RouterStub} from '../../testing/router-stubs';
 import {Pet} from '../../pets/pet';
-import {Observable, of} from 'rxjs';
-import {MatMomentDateModule} from '@angular/material-moment-adapter';
-import { MatDatepickerModule } from '@angular/material/datepicker';
-import Spy = jasmine.Spy;
 import {OwnerService} from '../../owners/owner.service';
+import {Owner} from '../../owners/owner';
 
-class PetServiceStub {
-  addPet(pet: Pet): Observable<Pet> {
-    return of();
-  }
-  getPetById(petId: string): Observable<Pet> {
-    return of();
-  }
-}
-
-class OwnerServiceStub {
-}
-
-class VisitServiceStub {
-}
+// Router params are strings, even where the service signature says number.
+const routeId = '1';
 
 describe('VisitAddComponent', () => {
   let component: VisitAddComponent;
   let fixture: ComponentFixture<VisitAddComponent>;
-  let petService: PetService;
-  let visitService: VisitService;
+  let visitService: jasmine.SpyObj<VisitService>;
+  let petService: jasmine.SpyObj<PetService>;
+  let ownerService: jasmine.SpyObj<OwnerService>;
+  let router: jasmine.SpyObj<Router>;
   let testPet: Pet;
-  let spy: Spy;
+
+  const owner: Owner = {
+    id: 6,
+    firstName: 'George',
+    lastName: 'Franklin',
+    address: '110 W. Liberty St.',
+    city: 'Madison',
+    telephone: '6085551023',
+    pets: null,
+  };
 
   beforeEach(waitForAsync(() => {
-    TestBed.configureTestingModule({
-      declarations: [VisitAddComponent],
-      schemas: [CUSTOM_ELEMENTS_SCHEMA],
-      imports: [FormsModule, MatDatepickerModule, MatMomentDateModule],
-      providers: [
-        {provide: PetService, useClass: PetServiceStub},
-        {provide: VisitService, useClass: VisitServiceStub},
-        {provide: OwnerService, useClass: OwnerServiceStub},
-        {provide: Router, useClass: RouterStub},
-        {provide: ActivatedRoute, useClass: ActivatedRouteStub}
-      ]
-    })
-      .compileComponents();
-  }));
-
-  beforeEach(() => {
-    fixture = TestBed.createComponent(VisitAddComponent);
-    component = fixture.componentInstance;
     testPet = {
       id: 1,
       name: 'Leo',
       birthDate: '2010-09-07',
       type: {id: 1, name: 'cat'},
-      ownerId: 1,
-      owner: {
-        id: 1,
-        firstName: 'George',
-        lastName: 'Franklin',
-        address: '110 W. Liberty St.',
-        city: 'Madison',
-        telephone: '6085551023',
-        pets: null
-      },
-      visits: null
+      ownerId: 6,
+      owner: null,
+      visits: [],
     };
-    petService = fixture.debugElement.injector.get(PetService);
-    visitService = fixture.debugElement.injector.get(VisitService);
-    spy = spyOn(petService, 'addPet')
-      .and.returnValue(of(testPet));
+    visitService = jasmine.createSpyObj<VisitService>('VisitService', ['addVisit']);
+    petService = jasmine.createSpyObj<PetService>('PetService', ['getPetById']);
+    ownerService = jasmine.createSpyObj<OwnerService>('OwnerService', ['getOwnerById']);
+    router = jasmine.createSpyObj<Router>('Router', ['navigate']);
+    petService.getPetById.and.returnValue(of(testPet));
+    ownerService.getOwnerById.and.returnValue(of(owner));
 
-    fixture.detectChanges();
+    TestBed.configureTestingModule({
+      declarations: [VisitAddComponent],
+      schemas: [CUSTOM_ELEMENTS_SCHEMA],
+      imports: [FormsModule, MatDatepickerModule, MatMomentDateModule],
+      providers: [
+        {provide: VisitService, useValue: visitService},
+        {provide: PetService, useValue: petService},
+        {provide: OwnerService, useValue: ownerService},
+        {provide: Router, useValue: router},
+        {provide: ActivatedRoute, useValue: {snapshot: {params: {id: routeId}}, parent: null}},
+      ],
+    }).compileComponents();
+  }));
+
+  beforeEach(() => {
+    fixture = TestBed.createComponent(VisitAddComponent);
+    component = fixture.componentInstance;
+    spyOn(console, 'log');
   });
 
   it('should create VisitAddComponent', () => {
+    fixture.detectChanges();
     expect(component).toBeTruthy();
+  });
+
+  it('loads the pet and its owner on init', () => {
+    fixture.detectChanges();
+
+    expect(petService.getPetById).toHaveBeenCalledOnceWith(routeId as unknown as number);
+    expect(ownerService.getOwnerById).toHaveBeenCalledOnceWith(6);
+    expect(component.currentPet).toEqual(testPet);
+    expect(component.visit.pet).toEqual(testPet);
+    expect(component.currentPetType).toEqual({id: 1, name: 'cat'});
+    expect(component.currentOwner).toEqual(owner);
+  });
+
+  it('sets errorMessage when loading the pet fails', () => {
+    petService.getPetById.and.returnValue(throwError(() => 'pet not found'));
+
+    fixture.detectChanges();
+
+    expect(component.errorMessage).toBe('pet not found');
+    expect(ownerService.getOwnerById).not.toHaveBeenCalled();
+  });
+
+  it('onSubmit adds the visit with a formatted date and navigates to the owner', () => {
+    fixture.detectChanges();
+    const saved = {id: 9, date: '2024-05-02', description: 'checkup', pet: testPet} as Visit;
+    visitService.addVisit.and.returnValue(of(saved));
+
+    component.onSubmit({id: 99, date: new Date(2024, 4, 2) as any, description: 'checkup', pet: testPet});
+
+    expect(visitService.addVisit).toHaveBeenCalledOnceWith(jasmine.objectContaining({
+      id: null,
+      date: '2024-05-02',
+      description: 'checkup',
+    }));
+    expect(component.visit).toEqual(saved);
+    expect(component.addedSuccess).toBeTrue();
+    expect(router.navigate).toHaveBeenCalledWith(['/owners', 6]);
+  });
+
+  it('Add Visit button submits the form with the loaded pet', async () => {
+    visitService.addVisit.and.returnValue(of({id: 9} as Visit));
+    fixture.detectChanges();
+    await fixture.whenStable();
+    component.visit.date = new Date(2024, 4, 2) as any;
+    component.visit.description = 'checkup';
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    fixture.nativeElement.querySelector('button[type="submit"]').click();
+
+    expect(visitService.addVisit).toHaveBeenCalledOnceWith(jasmine.objectContaining({
+      id: null,
+      date: '2024-05-02',
+      description: 'checkup',
+      pet: testPet,
+    }));
+  });
+
+  it('onSubmit sets errorMessage and does not navigate when addVisit fails', () => {
+    fixture.detectChanges();
+    visitService.addVisit.and.returnValue(throwError(() => 'invalid visit'));
+
+    component.onSubmit({date: '2024-05-02', description: 'checkup'} as Visit);
+
+    expect(component.errorMessage).toBe('invalid visit');
+    expect(component.addedSuccess).toBeFalse();
+    expect(router.navigate).not.toHaveBeenCalled();
   });
 });

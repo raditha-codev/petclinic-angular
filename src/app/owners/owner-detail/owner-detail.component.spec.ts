@@ -16,66 +16,29 @@
  *
  */
 
-/* tslint:disable:no-unused-variable */
-
 /**
  * @author Vitaliy Fedoriv
  */
 
-import { ComponentFixture, TestBed, waitForAsync } from '@angular/core/testing';
-import { CUSTOM_ELEMENTS_SCHEMA, DebugElement } from '@angular/core';
-import { By } from '@angular/platform-browser';
-import { ENGINE_METHOD_PKEY_ASN1_METHS } from 'constants';
-import { OwnerDetailComponent } from './owner-detail.component';
-import { FormsModule } from '@angular/forms';
-import { RouterTestingModule } from '@angular/router/testing';
-import { OwnerService } from '../owner.service';
-import { ActivatedRoute, Router } from '@angular/router';
-import { ActivatedRouteStub, RouterStub } from '../../testing/router-stubs';
-import { Owner } from '../owner';
-import { Observable, of } from 'rxjs';
+import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
+import {CUSTOM_ELEMENTS_SCHEMA} from '@angular/core';
+import {By} from '@angular/platform-browser';
+import {FormsModule} from '@angular/forms';
+import {ActivatedRoute, provideRouter, Router} from '@angular/router';
+import {of, throwError} from 'rxjs';
 
-class OwnerServiceStub {
-  getOwnerById(): Observable<Owner> {
-    return of({ id: 1, firstName: 'James', lastName: 'Franklin'  } as Owner);
-  }
-}
+import {OwnerDetailComponent} from './owner-detail.component';
+import {OwnerService} from '../owner.service';
+import {Owner} from '../owner';
+
+// Router params are strings, even where the service signature says number.
+const routeId = '10';
 
 describe('OwnerDetailComponent', () => {
   let component: OwnerDetailComponent;
   let fixture: ComponentFixture<OwnerDetailComponent>;
-  let ownerService = new OwnerServiceStub();
-  let de: DebugElement;
-  let el: HTMLElement;
+  let ownerService: jasmine.SpyObj<OwnerService>;
   let router: Router;
-  beforeEach(
-    waitForAsync(() => {
-      TestBed.configureTestingModule({
-        declarations: [OwnerDetailComponent],
-        schemas: [CUSTOM_ELEMENTS_SCHEMA],
-        imports: [FormsModule, RouterTestingModule],
-        providers: [
-          { provide: OwnerService, useClass: OwnerServiceStub },
-          { provide: Router, useClass: RouterStub },
-          { provide: ActivatedRoute, useClass: ActivatedRouteStub },
-        ],
-      }).compileComponents();
-    })
-  );
-  beforeEach(
-    waitForAsync(() => {
-      TestBed.configureTestingModule({
-        declarations: [OwnerDetailComponent],
-        schemas: [CUSTOM_ELEMENTS_SCHEMA],
-        imports: [FormsModule, RouterTestingModule],
-        providers: [
-          { provide: OwnerService, useValue: ownerService },
-          { provide: Router, useClass: RouterStub },
-          { provide: ActivatedRoute, useClass: ActivatedRouteStub },
-        ],
-      }).compileComponents();
-    })
-  );
 
   const owner: Owner = {
     id: 10,
@@ -84,51 +47,73 @@ describe('OwnerDetailComponent', () => {
     address: '110 W. Liberty St.',
     city: 'Madison',
     telephone: '6085551023',
-    pets: null,
+    pets: [],
   };
+
+  beforeEach(waitForAsync(() => {
+    ownerService = jasmine.createSpyObj<OwnerService>('OwnerService', ['getOwnerById']);
+    ownerService.getOwnerById.and.returnValue(of(owner));
+    TestBed.configureTestingModule({
+      declarations: [OwnerDetailComponent],
+      schemas: [CUSTOM_ELEMENTS_SCHEMA],
+      imports: [FormsModule],
+      providers: [
+        provideRouter([]),
+        {provide: OwnerService, useValue: ownerService},
+        {provide: ActivatedRoute, useValue: {snapshot: {params: {id: routeId}}}},
+      ],
+    }).compileComponents();
+  }));
 
   beforeEach(() => {
     fixture = TestBed.createComponent(OwnerDetailComponent);
     component = fixture.componentInstance;
-    fixture.detectChanges();
-    router = TestBed.get(Router);
+    router = TestBed.inject(Router);
+    spyOn(router, 'navigate');
   });
 
+  function clickButton(text: string) {
+    const button = fixture.debugElement.queryAll(By.css('button'))
+      .find((b) => b.nativeElement.textContent.trim() === text);
+    button.triggerEventHandler('click', null);
+  }
+
   it('should create OwnerDetailComponent', () => {
+    fixture.detectChanges();
     expect(component).toBeTruthy();
   });
 
-  it('find owner using ownerId', () => {
+  it('loads the owner by route id and renders the full name', () => {
     fixture.detectChanges();
-    fixture.whenStable().then(() => {
-      // wait for async getOwners
-      fixture.detectChanges(); // update view with name
-      de = fixture.debugElement.query(By.css('.ownerFullName'));
-      el = de.nativeElement;
-      expect(el.innerText).toBe(
-        owner.firstName.toString() + ' ' + owner.lastName.toString()
-      );
-    });
+
+    expect(ownerService.getOwnerById).toHaveBeenCalledOnceWith(routeId as unknown as number);
+    const fullName = fixture.debugElement.query(By.css('.ownerFullName')).nativeElement;
+    expect(fullName.textContent.trim()).toBe('James Franklin');
   });
 
-  it('routing to owners page on click of editOwner,addPet,gotoOwnersList', () => {
-    spyOn(router, 'navigate');
-    let buttons = fixture.debugElement.queryAll(By.css('button'));
+  it('sets errorMessage when loading the owner fails', () => {
+    ownerService.getOwnerById.and.returnValue(throwError(() => 'owner not found'));
 
-    let ownersListButton = buttons[0].nativeElement;
-    ownersListButton.click();
-    spyOn(component, 'gotoOwnersList').and.callThrough();
-    expect(router.navigate).toHaveBeenCalledWith(['/owners']);
+    fixture.detectChanges();
 
-    let editOwnerButton = buttons[1].nativeElement;
-    editOwnerButton.click();
-    spyOn(component, 'editOwner').and.callThrough();
-    expect(router.navigate).toHaveBeenCalledWith(['/owners']);
+    expect(component.errorMessage).toBe('owner not found');
+  });
 
-    let addNewPetButton = buttons[2].nativeElement;
-    addNewPetButton.click();
-    spyOn(component, 'addPet').and.callThrough();
+  it('Back button navigates to the owners list', () => {
+    fixture.detectChanges();
+    clickButton('Back');
     expect(router.navigate).toHaveBeenCalledWith(['/owners']);
   });
 
+  it('Edit Owner button navigates to the edit page', () => {
+    fixture.detectChanges();
+    clickButton('Edit Owner');
+    expect(router.navigate).toHaveBeenCalledWith(['/owners', 10, 'edit']);
+  });
+
+  it('Add New Pet button navigates to the add pet page', () => {
+    fixture.detectChanges();
+    clickButton('Add New Pet');
+    expect(router.navigate).toHaveBeenCalledWith(['/owners', 10, 'pets', 'add']);
+  });
 });

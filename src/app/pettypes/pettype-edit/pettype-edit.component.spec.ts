@@ -1,59 +1,89 @@
-import { ComponentFixture, TestBed, waitForAsync } from '@angular/core/testing';
+import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
+import {CUSTOM_ELEMENTS_SCHEMA} from '@angular/core';
+import {FormsModule} from '@angular/forms';
+import {ActivatedRoute, Router} from '@angular/router';
+import {By} from '@angular/platform-browser';
+import {of, throwError} from 'rxjs';
 
 import {PettypeEditComponent} from './pettype-edit.component';
 import {PetTypeService} from '../pettype.service';
 import {PetType} from '../pettype';
-import {CUSTOM_ELEMENTS_SCHEMA} from '@angular/core';
-import {ActivatedRoute, Router} from '@angular/router';
-import {ActivatedRouteStub, RouterStub} from '../../testing/router-stubs';
-import {FormsModule} from '@angular/forms';
-import {Observable, of} from 'rxjs/index';
-import Spy = jasmine.Spy;
-
-class PetTypeServiceStub {
-  getPetTypeById(typeId: string): Observable<PetType> {
-    return of();
-  }
-}
-
 
 describe('PettypeEditComponent', () => {
   let component: PettypeEditComponent;
   let fixture: ComponentFixture<PettypeEditComponent>;
-  let pettypeService: PetTypeService;
-  let spy: Spy;
-  let testPettype: PetType;
+  let pettypeService: jasmine.SpyObj<PetTypeService>;
+  let router: jasmine.SpyObj<Router>;
+  const testPettype: PetType = {id: 1, name: 'cat'};
 
   beforeEach(waitForAsync(() => {
+    pettypeService = jasmine.createSpyObj<PetTypeService>('PetTypeService', ['getPetTypeById', 'updatePetType']);
+    pettypeService.getPetTypeById.and.returnValue(of(testPettype));
+    router = jasmine.createSpyObj<Router>('Router', ['navigate']);
     TestBed.configureTestingModule({
-      declarations: [ PettypeEditComponent ],
+      declarations: [PettypeEditComponent],
       schemas: [CUSTOM_ELEMENTS_SCHEMA],
       imports: [FormsModule],
       providers: [
-        {provide: PetTypeService, useClass: PetTypeServiceStub},
-        {provide: Router, useClass: RouterStub},
-        {provide: ActivatedRoute, useClass: ActivatedRouteStub}
-      ]
-    })
-      .compileComponents();
+        {provide: PetTypeService, useValue: pettypeService},
+        {provide: Router, useValue: router},
+        {provide: ActivatedRoute, useValue: {snapshot: {params: {id: '1'}}}},
+      ],
+    }).compileComponents();
   }));
 
   beforeEach(() => {
     fixture = TestBed.createComponent(PettypeEditComponent);
     component = fixture.componentInstance;
-    testPettype = {
-      id: 1,
-      name: 'test'
-    };
-
-    pettypeService = fixture.debugElement.injector.get(PetTypeService);
-    spy = spyOn(pettypeService, 'getPetTypeById')
-      .and.returnValue(of(testPettype));
-
-    fixture.detectChanges();
+    spyOn(console, 'log');
   });
 
   it('should create PettypeEditComponent', () => {
+    fixture.detectChanges();
     expect(component).toBeTruthy();
+  });
+
+  it('loads the pet type from the route id on init', () => {
+    fixture.detectChanges();
+
+    expect(pettypeService.getPetTypeById).toHaveBeenCalledOnceWith('1');
+    expect(component.pettype).toEqual(testPettype);
+  });
+
+  it('sets errorMessage when loading fails', () => {
+    pettypeService.getPetTypeById.and.returnValue(throwError(() => 'not found'));
+
+    fixture.detectChanges();
+
+    expect(component.errorMessage).toBe('not found');
+  });
+
+  it('onSubmit updates the pet type and navigates back to the list', () => {
+    pettypeService.updatePetType.and.returnValue(of(testPettype));
+    fixture.detectChanges();
+
+    component.onSubmit({id: 1, name: 'kitten'});
+
+    expect(pettypeService.updatePetType).toHaveBeenCalledOnceWith('1', {id: 1, name: 'kitten'});
+    expect(router.navigate).toHaveBeenCalledWith(['/pettypes']);
+  });
+
+  it('onSubmit sets errorMessage and does not navigate when the update fails', () => {
+    pettypeService.updatePetType.and.returnValue(throwError(() => 'update failed'));
+    fixture.detectChanges();
+
+    component.onSubmit({id: 1, name: 'kitten'});
+
+    expect(component.errorMessage).toBe('update failed');
+    expect(router.navigate).not.toHaveBeenCalled();
+  });
+
+  it('Cancel button navigates back to the list', () => {
+    fixture.detectChanges();
+    fixture.debugElement.queryAll(By.css('button'))
+      .find((b) => b.nativeElement.textContent.trim() === 'Cancel')
+      .triggerEventHandler('click', null);
+
+    expect(router.navigate).toHaveBeenCalledWith(['/pettypes']);
   });
 });
