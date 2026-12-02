@@ -1,11 +1,12 @@
-(function (compodoc) {
+(function(compodoc) {
+
     function LunrSearchEngine() {
         this.index = undefined;
         this.store = {};
         this.name = 'LunrSearchEngine';
     }
 
-    LunrSearchEngine.prototype.init = function () {
+    LunrSearchEngine.prototype.init = function() {
         var that = this,
             d = new promise.Promise();
 
@@ -16,13 +17,13 @@
         return d;
     };
 
-    LunrSearchEngine.prototype.search = function (q, offset, length) {
+    LunrSearchEngine.prototype.search = function(q, offset, length) {
         var that = this,
             results = [],
             d = new promise.Promise();
 
         if (this.index) {
-            results = this.index.search('*' + q + '*').map(function (result) {
+            results = $.map(this.index.search('*' + q + '*'), function(result) {
                 var doc = that.store[result.ref];
 
                 return {
@@ -35,14 +36,14 @@
 
         d.done({
             query: q,
-            results: length === 0 ? results : results.slice(0, length),
+            results: results.slice(0, length),
             count: results.length
         });
 
         return d;
     };
 
-    compodoc.addEventListener(compodoc.EVENTS.READY, function (event) {
+    compodoc.addEventListener(compodoc.EVENTS.READY, function(event) {
         var engine = new LunrSearchEngine(),
             initialized = false;
 
@@ -55,7 +56,8 @@
             query: query
         };
 
-        engine.init().then(function () {
+        engine.init()
+        .then(function() {
             initialized = true;
             compodoc.dispatchEvent({
                 type: compodoc.EVENTS.SEARCH_READY
