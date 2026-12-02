@@ -18,41 +18,15 @@
 
 // import './polyfills.ts';
 
-import { enableProdMode, importProvidersFrom } from '@angular/core';
-import { environment } from './environments/environment';
-import { HttpErrorHandler } from './app/error.service';
-import { provideHttpClient } from '@angular/common/http';
+import { enableProdMode } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
-import { FormsModule } from '@angular/forms';
-import { OwnersModule } from './app/owners/owners.module';
-import { PetsModule } from './app/pets/pets.module';
-import { VisitsModule } from './app/visits/visits.module';
-import { PetTypesModule } from './app/pettypes/pettypes.module';
-import { VetsModule } from './app/vets/vets.module';
-import { SpecialtiesModule } from './app/specialties/specialties.module';
-import { provideAnimations } from '@angular/platform-browser/animations';
-import { AppRoutingModule } from './app/app-routing.module';
+import { environment } from './environments/environment';
 import { AppComponent } from './app/app.component';
+import { appConfig } from './app/app.config';
 
 if (environment.production) {
   enableProdMode();
 }
 
-bootstrapApplication(AppComponent, {
-  providers: [
-    importProvidersFrom(
-      FormsModule,
-      OwnersModule,
-      PetsModule,
-      VisitsModule,
-      PetTypesModule,
-      VetsModule,
-      SpecialtiesModule,
-      AppRoutingModule
-    ),
-    HttpErrorHandler,
-    provideHttpClient(),
-    provideAnimations()
-  ]
-})
+bootstrapApplication(AppComponent, appConfig)
   .catch(err => console.log(err));
