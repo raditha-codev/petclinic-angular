@@ -15,7 +15,7 @@ Warning: **client only**.
 
 ## Installation
 
-Requirements: Node.js 20.19+ or 22.12+ (required by Angular 20) and npm.
+Requirements: Node.js 20.19+ or 22.13+ (required by Angular 20 and its tooling) and npm.
 
 Clone project from github
 ````
