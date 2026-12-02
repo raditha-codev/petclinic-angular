@@ -36,6 +36,9 @@ import {Pet} from '../../pets/pet';
 import {OwnerService} from '../../owners/owner.service';
 import {Owner} from '../../owners/owner';
 
+// Router params are strings, even where the service signature says number.
+const routeId = '1';
+
 describe('VisitAddComponent', () => {
   let component: VisitAddComponent;
   let fixture: ComponentFixture<VisitAddComponent>;
@@ -81,7 +84,7 @@ describe('VisitAddComponent', () => {
         {provide: PetService, useValue: petService},
         {provide: OwnerService, useValue: ownerService},
         {provide: Router, useValue: router},
-        {provide: ActivatedRoute, useValue: {snapshot: {params: {id: 1}}, parent: null}},
+        {provide: ActivatedRoute, useValue: {snapshot: {params: {id: routeId}}, parent: null}},
       ],
     }).compileComponents();
   }));
@@ -100,7 +103,7 @@ describe('VisitAddComponent', () => {
   it('loads the pet and its owner on init', () => {
     fixture.detectChanges();
 
-    expect(petService.getPetById).toHaveBeenCalledOnceWith(1);
+    expect(petService.getPetById).toHaveBeenCalledOnceWith(routeId as unknown as number);
     expect(ownerService.getOwnerById).toHaveBeenCalledOnceWith(6);
     expect(component.currentPet).toEqual(testPet);
     expect(component.visit.pet).toEqual(testPet);
@@ -132,6 +135,26 @@ describe('VisitAddComponent', () => {
     expect(component.visit).toEqual(saved);
     expect(component.addedSuccess).toBeTrue();
     expect(router.navigate).toHaveBeenCalledWith(['/owners', 6]);
+  });
+
+  it('Add Visit button submits the form with the loaded pet', async () => {
+    visitService.addVisit.and.returnValue(of({id: 9} as Visit));
+    fixture.detectChanges();
+    await fixture.whenStable();
+    component.visit.date = new Date(2024, 4, 2) as any;
+    component.visit.description = 'checkup';
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    fixture.nativeElement.querySelector('button[type="submit"]').click();
+
+    expect(visitService.addVisit).toHaveBeenCalledOnceWith(jasmine.objectContaining({
+      id: null,
+      date: '2024-05-02',
+      description: 'checkup',
+      pet: testPet,
+    }));
   });
 
   it('onSubmit sets errorMessage and does not navigate when addVisit fails', () => {

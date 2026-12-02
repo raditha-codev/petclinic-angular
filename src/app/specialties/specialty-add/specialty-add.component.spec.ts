@@ -1,7 +1,6 @@
 import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
 import {CUSTOM_ELEMENTS_SCHEMA} from '@angular/core';
 import {FormsModule} from '@angular/forms';
-import {By} from '@angular/platform-browser';
 import {of, throwError} from 'rxjs';
 
 import {SpecialtyAddComponent} from './specialty-add.component';
@@ -45,7 +44,8 @@ describe('SpecialtyAddComponent', () => {
     input.dispatchEvent(new Event('input'));
     fixture.detectChanges();
     await fixture.whenStable();
-    fixture.debugElement.query(By.css('form')).nativeElement.dispatchEvent(new Event('submit'));
+    fixture.detectChanges();
+    fixture.nativeElement.querySelector('button[type="submit"]').click();
 
     expect(specialtyService.addSpecialty).toHaveBeenCalledOnceWith(jasmine.objectContaining({name: 'dentistry'}));
     expect(component.speciality).toEqual(created);

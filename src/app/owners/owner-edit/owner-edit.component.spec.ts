@@ -31,8 +31,8 @@ import {OwnerEditComponent} from './owner-edit.component';
 import {OwnerService} from '../owner.service';
 import {Owner} from '../owner';
 
-// The component passes the raw route param through; the stubbed route supplies a number.
-const routeId = 1 as unknown as string;
+// Router params are strings, even where the service signature says number.
+const routeId = '1';
 
 describe('OwnerEditComponent', () => {
   let component: OwnerEditComponent;
@@ -60,7 +60,7 @@ describe('OwnerEditComponent', () => {
       providers: [
         provideRouter([]),
         {provide: OwnerService, useValue: ownerService},
-        {provide: ActivatedRoute, useValue: {snapshot: {params: {id: 1}}}},
+        {provide: ActivatedRoute, useValue: {snapshot: {params: {id: routeId}}}},
       ],
     }).compileComponents();
   }));
@@ -80,7 +80,7 @@ describe('OwnerEditComponent', () => {
   it('loads the owner from the route id on init', () => {
     fixture.detectChanges();
 
-    expect(ownerService.getOwnerById).toHaveBeenCalledOnceWith(1);
+    expect(ownerService.getOwnerById).toHaveBeenCalledOnceWith(routeId as unknown as number);
     expect(component.owner).toEqual(owner);
   });
 
@@ -106,9 +106,10 @@ describe('OwnerEditComponent', () => {
     ownerService.updateOwner.and.returnValue(of(owner));
     fixture.detectChanges();
     await fixture.whenStable();
+    fixture.detectChanges();
     spyOn(component, 'onSubmit').and.callThrough();
 
-    fixture.debugElement.query(By.css('form')).nativeElement.dispatchEvent(new Event('submit'));
+    fixture.nativeElement.querySelector('button[type="submit"]').click();
 
     expect(component.onSubmit).toHaveBeenCalled();
     expect(ownerService.updateOwner).toHaveBeenCalledWith(routeId, jasmine.objectContaining({id: 1, firstName: 'James', lastName: 'Carter'}));

@@ -121,7 +121,7 @@ describe('OwnerAddComponent', () => {
     await settle();
     expect(submitButton().disabled).toBeFalse();
 
-    fixture.debugElement.query(By.css('form')).nativeElement.dispatchEvent(new Event('submit'));
+    submitButton().click();
 
     expect(ownerService.addOwner).toHaveBeenCalledOnceWith(jasmine.objectContaining({
       id: null,
