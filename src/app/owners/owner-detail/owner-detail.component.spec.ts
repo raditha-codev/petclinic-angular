@@ -31,6 +31,9 @@ import {OwnerDetailComponent} from './owner-detail.component';
 import {OwnerService} from '../owner.service';
 import {Owner} from '../owner';
 
+// Router params are strings, even where the service signature says number.
+const routeId = '10';
+
 describe('OwnerDetailComponent', () => {
   let component: OwnerDetailComponent;
   let fixture: ComponentFixture<OwnerDetailComponent>;
@@ -57,7 +60,7 @@ describe('OwnerDetailComponent', () => {
       providers: [
         provideRouter([]),
         {provide: OwnerService, useValue: ownerService},
-        {provide: ActivatedRoute, useValue: {snapshot: {params: {id: 10}}}},
+        {provide: ActivatedRoute, useValue: {snapshot: {params: {id: routeId}}}},
       ],
     }).compileComponents();
   }));
@@ -83,7 +86,7 @@ describe('OwnerDetailComponent', () => {
   it('loads the owner by route id and renders the full name', () => {
     fixture.detectChanges();
 
-    expect(ownerService.getOwnerById).toHaveBeenCalledOnceWith(10);
+    expect(ownerService.getOwnerById).toHaveBeenCalledOnceWith(routeId as unknown as number);
     const fullName = fixture.debugElement.query(By.css('.ownerFullName')).nativeElement;
     expect(fullName.textContent.trim()).toBe('James Franklin');
   });

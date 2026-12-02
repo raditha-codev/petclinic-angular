@@ -36,6 +36,9 @@ import {Owner} from '../../owners/owner';
 import {PetTypeService} from '../../pettypes/pettype.service';
 import {PetType} from '../../pettypes/pettype';
 
+// Router params are strings, even where the service signature says number.
+const routeId = '1';
+
 describe('PetEditComponent', () => {
   let component: PetEditComponent;
   let fixture: ComponentFixture<PetEditComponent>;
@@ -83,7 +86,7 @@ describe('PetEditComponent', () => {
         {provide: OwnerService, useValue: ownerService},
         {provide: PetTypeService, useValue: petTypeService},
         {provide: Router, useValue: router},
-        {provide: ActivatedRoute, useValue: {snapshot: {params: {id: 1}}}},
+        {provide: ActivatedRoute, useValue: {snapshot: {params: {id: routeId}}}},
       ],
     }).compileComponents();
   }));
@@ -102,7 +105,7 @@ describe('PetEditComponent', () => {
     fixture.detectChanges();
 
     expect(petTypeService.getPetTypes).toHaveBeenCalledTimes(1);
-    expect(petService.getPetById).toHaveBeenCalledOnceWith(1);
+    expect(petService.getPetById).toHaveBeenCalledOnceWith(routeId as unknown as number);
     expect(ownerService.getOwnerById).toHaveBeenCalledOnceWith(1);
     expect(component.petTypes).toEqual(petTypes);
     expect(component.pet).toEqual(testPet);
