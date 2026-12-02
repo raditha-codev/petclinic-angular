@@ -20,7 +20,7 @@
  * @author Vitaliy Fedoriv
  */
 
-import {Component, OnInit} from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import {Visit} from '../visit';
 import {Pet} from '../../pets/pet';
 import {Owner} from '../../owners/owner';
@@ -31,14 +31,23 @@ import {ActivatedRoute, Router} from '@angular/router';
 import * as moment from 'moment';
 import {OwnerService} from '../../owners/owner.service';
 import {PetService} from '../../pets/pet.service';
+import { FormsModule } from '@angular/forms';
+import { MatDatepickerInput, MatDatepickerToggle, MatDatepicker } from '@angular/material/datepicker';
+import { NgIf, DatePipe } from '@angular/common';
 
 @Component({
   selector: 'app-visit-edit',
   templateUrl: './visit-edit.component.html',
   styleUrls: ['./visit-edit.component.css'],
-  standalone: false
+  imports: [FormsModule, MatDatepickerInput, MatDatepickerToggle, MatDatepicker, NgIf, DatePipe]
 })
 export class VisitEditComponent implements OnInit {
+  private visitService = inject(VisitService);
+  private petService = inject(PetService);
+  private ownerService = inject(OwnerService);
+  private route = inject(ActivatedRoute);
+  private router = inject(Router);
+
   visit: Visit;
   currentPet: Pet;
   currentOwner: Owner;
@@ -46,11 +55,7 @@ export class VisitEditComponent implements OnInit {
   updateSuccess = false;
   errorMessage: string;
 
-  constructor(private visitService: VisitService,
-              private petService: PetService,
-              private ownerService: OwnerService,
-              private route: ActivatedRoute,
-              private router: Router) {
+  constructor() {
     this.visit = {} as Visit;
     this.currentPet = {} as Pet;
     this.currentOwner = {} as Owner;

@@ -78,9 +78,8 @@ describe('PetEditComponent', () => {
     petTypeService.getPetTypes.and.returnValue(of(petTypes));
 
     TestBed.configureTestingModule({
-      declarations: [PetEditComponent],
       schemas: [CUSTOM_ELEMENTS_SCHEMA],
-      imports: [FormsModule, MatDatepickerModule, MatMomentDateModule],
+      imports: [FormsModule, MatDatepickerModule, MatMomentDateModule, PetEditComponent],
       providers: [
         {provide: PetService, useValue: petService},
         {provide: OwnerService, useValue: ownerService},

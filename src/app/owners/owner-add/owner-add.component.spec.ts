@@ -50,9 +50,8 @@ describe('OwnerAddComponent', () => {
   beforeEach(waitForAsync(() => {
     ownerService = jasmine.createSpyObj<OwnerService>('OwnerService', ['addOwner']);
     TestBed.configureTestingModule({
-      declarations: [OwnerAddComponent],
       schemas: [CUSTOM_ELEMENTS_SCHEMA],
-      imports: [FormsModule],
+      imports: [FormsModule, OwnerAddComponent],
       providers: [provideRouter([]), {provide: OwnerService, useValue: ownerService}],
     }).compileComponents();
   }));

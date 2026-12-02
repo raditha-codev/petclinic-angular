@@ -20,26 +20,32 @@
  * @author Vitaliy Fedoriv
  */
 
-import {Component, OnInit} from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import {Specialty} from '../specialty';
 import {SpecialtyService} from '../specialty.service';
 import {Router} from '@angular/router';
 import { finalize } from 'rxjs/operators';
+import { NgFor, NgIf } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { SpecialtyAddComponent } from '../specialty-add/specialty-add.component';
 
 @Component({
   selector: 'app-specialty-list',
   templateUrl: './specialty-list.component.html',
   styleUrls: ['./specialty-list.component.css'],
-  standalone: false
+  imports: [NgFor, FormsModule, NgIf, SpecialtyAddComponent]
 })
 export class SpecialtyListComponent implements OnInit {
+  private specService = inject(SpecialtyService);
+  private router = inject(Router);
+
   specialties: Specialty[];
   errorMessage: string;
   responseStatus: number;
   isInsert = false;
   isSpecialitiesDataReceived: boolean = false;
 
-  constructor(private specService: SpecialtyService, private router: Router) {
+  constructor() {
     this.specialties = [];
   }
 

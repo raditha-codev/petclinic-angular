@@ -54,9 +54,7 @@ export const MY_DATE_FORMATS = {
     MatDatepickerModule,
     MatMomentDateModule,
     PetsRoutingModule,
-    VisitsModule
-  ],
-  declarations: [
+    VisitsModule,
     PetListComponent,
     PetEditComponent,
     PetAddComponent

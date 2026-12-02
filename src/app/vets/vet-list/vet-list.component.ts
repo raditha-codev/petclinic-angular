@@ -20,25 +20,29 @@
  * @author Vitaliy Fedoriv
  */
 
-import {Component, OnInit} from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import {Vet} from '../vet';
 import {VetService} from '../vet.service';
 import {Router} from '@angular/router';
 import { finalize } from 'rxjs/operators';
+import { NgFor, NgIf } from '@angular/common';
 
 @Component({
   selector: 'app-vet-list',
   templateUrl: './vet-list.component.html',
   styleUrls: ['./vet-list.component.css'],
-  standalone: false
+  imports: [NgFor, NgIf]
 })
 export class VetListComponent implements OnInit {
+  private vetService = inject(VetService);
+  private router = inject(Router);
+
   vets: Vet[];
   errorMessage: string;
   responseStatus: number;
   isVetDataReceived: boolean = false;
 
-  constructor(private vetService: VetService, private router: Router) {
+  constructor() {
     this.vets = [];
   }
 

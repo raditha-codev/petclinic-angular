@@ -1,24 +1,30 @@
-import {Component, OnInit} from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import {PetType} from '../pettype';
 import {Router} from '@angular/router';
 import {PetTypeService} from '../pettype.service';
 import {Specialty} from '../../specialties/specialty';
 import { finalize } from 'rxjs/operators';
+import { NgFor, NgIf } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { PettypeAddComponent } from '../pettype-add/pettype-add.component';
 
 @Component({
   selector: 'app-pettype-list',
   templateUrl: './pettype-list.component.html',
   styleUrls: ['./pettype-list.component.css'],
-  standalone: false
+  imports: [NgFor, FormsModule, NgIf, PettypeAddComponent]
 })
 export class PettypeListComponent implements OnInit {
+  private pettypeService = inject(PetTypeService);
+  private router = inject(Router);
+
   pettypes: PetType[];
   errorMessage: string;
   responseStatus: number;
   isPetTypesDataReceived: boolean = false;
   isInsert = false;
 
-  constructor(private pettypeService: PetTypeService, private router: Router) {
+  constructor() {
     this.pettypes = [] as PetType[];
   }
 

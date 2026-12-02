@@ -76,9 +76,8 @@ describe('VisitEditComponent', () => {
     ownerService.getOwnerById.and.returnValue(of(owner));
 
     TestBed.configureTestingModule({
-      declarations: [VisitEditComponent],
       schemas: [CUSTOM_ELEMENTS_SCHEMA],
-      imports: [FormsModule, MatDatepickerModule, MatMomentDateModule],
+      imports: [FormsModule, MatDatepickerModule, MatMomentDateModule, VisitEditComponent],
       providers: [
         {provide: VisitService, useValue: visitService},
         {provide: PetService, useValue: petService},

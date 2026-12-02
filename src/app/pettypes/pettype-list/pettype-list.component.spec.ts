@@ -20,9 +20,8 @@ describe('PettypeListComponent', () => {
     pettypeService = jasmine.createSpyObj<PetTypeService>('PetTypeService', ['getPetTypes', 'deletePetType']);
     router = jasmine.createSpyObj<Router>('Router', ['navigate']);
     TestBed.configureTestingModule({
-      declarations: [PettypeListComponent],
       schemas: [CUSTOM_ELEMENTS_SCHEMA],
-      imports: [FormsModule],
+      imports: [FormsModule, PettypeListComponent],
       providers: [
         {provide: PetTypeService, useValue: pettypeService},
         {provide: Router, useValue: router},

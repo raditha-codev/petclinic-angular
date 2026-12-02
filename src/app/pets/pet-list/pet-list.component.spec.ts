@@ -30,6 +30,7 @@ import {of, throwError} from 'rxjs';
 import {PetListComponent} from './pet-list.component';
 import {PetService} from '../pet.service';
 import {Pet} from '../pet';
+import {VisitListComponent} from '../../visits/visit-list/visit-list.component';
 
 describe('PetListComponent', () => {
   let component: PetListComponent;
@@ -42,14 +43,18 @@ describe('PetListComponent', () => {
     petService = jasmine.createSpyObj<PetService>('PetService', ['deletePet']);
     router = jasmine.createSpyObj<Router>('Router', ['navigate']);
     TestBed.configureTestingModule({
-      declarations: [PetListComponent],
       schemas: [CUSTOM_ELEMENTS_SCHEMA],
-      imports: [FormsModule],
+      imports: [FormsModule, PetListComponent],
       providers: [
         {provide: PetService, useValue: petService},
         {provide: Router, useValue: router},
       ],
-    }).compileComponents();
+    })
+      .overrideComponent(PetListComponent, {
+        remove: {imports: [VisitListComponent]},
+        add: {schemas: [CUSTOM_ELEMENTS_SCHEMA]},
+      })
+      .compileComponents();
   }));
 
   beforeEach(() => {

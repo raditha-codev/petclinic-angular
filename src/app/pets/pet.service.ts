@@ -20,7 +20,7 @@
  * @author Vitaliy Fedoriv
  */
 
-import {Injectable} from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import {environment} from '../../environments/environment';
 import {Observable} from 'rxjs';
 import {Pet} from './pet';
@@ -30,13 +30,15 @@ import {HandleError, HttpErrorHandler} from '../error.service';
 
 @Injectable()
 export class PetService {
+  private http = inject(HttpClient);
+  private httpErrorHandler = inject(HttpErrorHandler);
 
   private entityUrl = environment.REST_API_URL + 'pets';
 
   private readonly handlerError: HandleError;
 
-  constructor(private http: HttpClient, private httpErrorHandler: HttpErrorHandler) {
-    this.handlerError = httpErrorHandler.createHandleError('OwnerService');
+  constructor() {
+    this.handlerError = this.httpErrorHandler.createHandleError('OwnerService');
   }
 
   getPets(): Observable<Pet[]> {

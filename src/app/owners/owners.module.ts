@@ -36,16 +36,13 @@ import {PetsModule} from '../pets/pets.module';
     CommonModule,
     FormsModule,
     OwnersRoutingModule,
-    PetsModule
-  ],
-  declarations: [
+    PetsModule,
     OwnerListComponent,
     OwnerDetailComponent,
     OwnerEditComponent,
     OwnerAddComponent
   ],
   providers: [OwnerService]
-
 })
 
 export class OwnersModule {

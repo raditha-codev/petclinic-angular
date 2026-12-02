@@ -21,9 +21,8 @@ describe('PettypeEditComponent', () => {
     pettypeService.getPetTypeById.and.returnValue(of(testPettype));
     router = jasmine.createSpyObj<Router>('Router', ['navigate']);
     TestBed.configureTestingModule({
-      declarations: [PettypeEditComponent],
       schemas: [CUSTOM_ELEMENTS_SCHEMA],
-      imports: [FormsModule],
+      imports: [FormsModule, PettypeEditComponent],
       providers: [
         {provide: PetTypeService, useValue: pettypeService},
         {provide: Router, useValue: router},
