@@ -15,26 +15,18 @@ Warning: **client only**.
 
 ## Installation
 
-1. Update angular-cli to latest version (8.0.3 current)
-as described on [angular-cli github readme.md](https://github.com/angular/angular-cli#updating-angular-cli)
+Requirements: Node.js 20.19+ or 22.13+ (required by Angular 20 and its tooling) and npm.
 
-````
-npm uninstall -g angular-cli @angular/cli
-npm cache clean
-npm install -g @angular/cli@latest
-````
 Clone project from github
 ````
 git clone https://github.com/spring-petclinic/spring-petclinic-angular.git
 ````
-Install local project package
+Install local project packages
 ````
-npm install --save-dev @angular/cli@latest
-if npm version > 5.0 delete package-lock.json file  ( bug in npm 5.0 - this file prevent correct packages install)
 npm install
 ````
 
-Now project use Angular CLI v.8.0.3 and Angular v.8.0.1
+The project uses Angular CLI 20 and Angular 20; run CLI commands with `npx ng <command>` or the npm scripts.
 You can see current dependencies in [package.json](package.json) file.
 
 ## Development server
@@ -47,7 +39,7 @@ Run `ng generate component component-name` to generate a new component. You can 
 
 ## Build
 
-Run `ng build` to build the project. The build artifacts will be stored in the `dist/` directory. Use the `-prod` flag for a production build.
+Run `ng build` to build the project. The build artifacts will be stored in the `dist/` directory. Use `ng build --configuration production` for a production build.
 
 You can also build the application in a dedicated docker image using the provided `Dockerfile` as follows:
 
@@ -160,12 +152,7 @@ sudo systemctl restart httpd
 
 ## Running unit tests
 
-Run `ng test` to execute the unit tests via [Karma](https://karma-runner.github.io).
-
-## Running end-to-end tests
-
-Run `ng e2e` to execute the end-to-end tests via [Protractor](http://www.protractortest.org/).
-Before running the tests make sure you are serving the app via `ng serve`.
+Run `ng test` to execute the unit tests via [Karma](https://karma-runner.github.io), or `npm run test-headless` for a single headless run with coverage.
 
 ## Further help
 
