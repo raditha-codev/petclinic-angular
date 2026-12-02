@@ -61,7 +61,7 @@ Documentation URL: [https://spring-petclinic.github.io/spring-petclinic-angular/
 
 Regenerate the `docs` folder with [compodoc](https://compodoc.app):
 ```
-compodoc -p src/tsconfig.app.json -d docs
+compodoc -p src/tsconfig.doc.json -d docs
 ```
 
 ## Deploy on Web servers

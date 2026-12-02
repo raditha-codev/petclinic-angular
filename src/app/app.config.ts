@@ -16,33 +16,30 @@
  *
  */
 
-import { ApplicationConfig, importProvidersFrom } from '@angular/core';
+import { ApplicationConfig } from '@angular/core';
 import { provideHttpClient } from '@angular/common/http';
-import { FormsModule } from '@angular/forms';
+import { provideRouter } from '@angular/router';
 import { provideAnimations } from '@angular/platform-browser/animations';
-import { HttpErrorHandler } from './error.service';
-import { OwnersModule } from './owners/owners.module';
-import { PetsModule } from './pets/pets.module';
-import { VisitsModule } from './visits/visits.module';
-import { PetTypesModule } from './pettypes/pettypes.module';
-import { VetsModule } from './vets/vets.module';
-import { SpecialtiesModule } from './specialties/specialties.module';
-import { AppRoutingModule } from './app-routing.module';
+import { provideMomentDateAdapter } from '@angular/material-moment-adapter';
+import { routes } from './app.routes';
+
+export const MY_DATE_FORMATS = {
+  parse: {
+    dateInput: 'YYYY/MM/DD',
+  },
+  display: {
+    dateInput: 'YYYY/MM/DD',
+    monthYearLabel: 'MM YYYY',
+    dateA11yLabel: 'YYYY/MM/DD',
+    monthYearA11yLabel: 'MM YYYY',
+  },
+};
 
 export const appConfig: ApplicationConfig = {
   providers: [
-    importProvidersFrom(
-      FormsModule,
-      OwnersModule,
-      PetsModule,
-      VisitsModule,
-      PetTypesModule,
-      VetsModule,
-      SpecialtiesModule,
-      AppRoutingModule
-    ),
-    HttpErrorHandler,
+    provideRouter(routes),
     provideHttpClient(),
-    provideAnimations()
+    provideAnimations(),
+    provideMomentDateAdapter(MY_DATE_FORMATS)
   ]
 };
