@@ -25,20 +25,18 @@
 import {HttpTestingController, provideHttpClientTesting} from '@angular/common/http/testing';
 // Other imports
 import { TestBed } from '@angular/core/testing';
-import {HttpClient, HttpErrorResponse, HttpResponse, provideHttpClient} from '@angular/common/http';
+import {HttpClient, HttpResponse, provideHttpClient} from '@angular/common/http';
 
 import { HttpErrorHandler } from '../error.service';
 
 import { OwnerService } from './owner.service';
 import { Owner } from './owner';
 import { Type } from '@angular/core';
-import { defer } from 'rxjs';
 
 describe('OwnerService', () => {
   let httpTestingController: HttpTestingController;
   let ownerService: OwnerService;
   let expectedOwners: Owner[];
-  let httpClientSpy: { get: jasmine.Spy };
   beforeEach(() => {
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting(), OwnerService, HttpErrorHandler],
@@ -52,7 +50,6 @@ describe('OwnerService', () => {
     ] as Owner[];
     // Inject the http, test controller, and service-under-test
     // as they will be referenced by each test.
-    httpClientSpy = jasmine.createSpyObj('HttpClient', ['get']);
     let httpClient = TestBed.inject(HttpClient);
     httpTestingController = TestBed.inject<HttpTestingController>(
       HttpTestingController as Type<HttpTestingController>
@@ -163,29 +160,18 @@ describe('OwnerService', () => {
     expect(req.request.body).toEqual(null);
   });
 
-  it('search for delete Owner', () => {
+  it('getOwnerById reports a 404 through HttpErrorHandler', () => {
+    let errorMessage: string | undefined;
 
-    const errorResponse = new HttpErrorResponse({
-      error: '404 error',
-      status: 404,
-      statusText: 'Not Found'
+    ownerService.getOwnerById(1).subscribe({
+      next: () => fail('Should have failed with 404 error'),
+      error: (message: string) => errorMessage = message,
     });
 
-    httpClientSpy.get.and.returnValue(asyncError(errorResponse));
+    const req = httpTestingController.expectOne(
+      { method: 'GET', url: ownerService.entityUrl + '/1' });
+    req.flush('404 error', { status: 404, statusText: 'Not Found' });
 
-    ownerService.getOwnerById(1).subscribe((owners) => {
-      fail('Should have failed with 404 error'),
-      (error: HttpErrorResponse) => {
-        expect(error.status).toEqual(404);
-        expect(error.error).toContain('404 error');
-      }});
-
-      const req = httpTestingController.expectOne(
-        { method: 'GET', url:ownerService.entityUrl + '/1' });
-
-    });
+    expect(errorMessage).toBe('server returned code 404 with body "404 error"');
+  });
 });
-
-export function asyncError<T>(errorObject: any) {
-  return defer(() => Promise.reject(errorObject));
-}
