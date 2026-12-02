@@ -20,7 +20,7 @@
  * @author Vitaliy Fedoriv
  */
 
-import {Component, OnInit} from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import {PetType} from '../pettype';
 import {PetTypeService} from '../pettype.service';
 import {ActivatedRoute, Router} from '@angular/router';
@@ -34,10 +34,14 @@ import { NgIf } from '@angular/common';
   imports: [FormsModule, NgIf]
 })
 export class PettypeEditComponent implements OnInit {
+  private pettypeService = inject(PetTypeService);
+  private route = inject(ActivatedRoute);
+  private router = inject(Router);
+
   pettype: PetType;
   errorMessage: string;
 
-  constructor(private pettypeService: PetTypeService, private route: ActivatedRoute, private router: Router) {
+  constructor() {
     this.pettype = {} as PetType;
   }
 

@@ -20,7 +20,7 @@
  * @author Vitaliy Fedoriv
  */
 
-import {Injectable} from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import {Observable} from 'rxjs';
 import {Visit} from './visit';
 import {environment} from '../../environments/environment';
@@ -30,13 +30,16 @@ import {catchError} from 'rxjs/operators';
 
 @Injectable()
 export class VisitService {
+  private http = inject(HttpClient);
+  private httpErrorHandler = inject(HttpErrorHandler);
+
 
   private entityUrl = environment.REST_API_URL + 'visits';
 
   private readonly handlerError: HandleError;
 
-  constructor(private http: HttpClient, private httpErrorHandler: HttpErrorHandler) {
-    this.handlerError = httpErrorHandler.createHandleError('OwnerService');
+  constructor() {
+    this.handlerError = this.httpErrorHandler.createHandleError('OwnerService');
   }
 
   getVisits(): Observable<Visit[]> {
