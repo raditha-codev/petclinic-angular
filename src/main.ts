@@ -22,7 +22,7 @@ import { enableProdMode, importProvidersFrom } from '@angular/core';
 import { environment } from './environments/environment';
 import { HttpErrorHandler } from './app/error.service';
 import { provideHttpClient } from '@angular/common/http';
-import { BrowserModule, bootstrapApplication } from '@angular/platform-browser';
+import { bootstrapApplication } from '@angular/platform-browser';
 import { FormsModule } from '@angular/forms';
 import { OwnersModule } from './app/owners/owners.module';
 import { PetsModule } from './app/pets/pets.module';
@@ -41,7 +41,6 @@ if (environment.production) {
 bootstrapApplication(AppComponent, {
   providers: [
     importProvidersFrom(
-      BrowserModule,
       FormsModule,
       OwnersModule,
       PetsModule,
