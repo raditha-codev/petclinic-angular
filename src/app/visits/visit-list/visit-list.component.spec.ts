@@ -79,18 +79,18 @@ describe('VisitListComponent', () => {
   });
 
   it('Delete Visit button removes the visit from the list', () => {
-    visitService.deleteVisit.and.returnValue(of(204));
+    visitService.deleteVisit.and.returnValue(of(null));
 
     clickButton('Delete Visit', 0);
 
     expect(visitService.deleteVisit).toHaveBeenCalledOnceWith('1');
-    expect(component.responseStatus).toBe(204);
+    expect(component.responseStatus).toBeNull();
     expect(component.visits.map((v) => v.id)).toEqual([2]);
     expect(component.noVisits).toBeFalse();
   });
 
   it('sets noVisits once the last visit is deleted', () => {
-    visitService.deleteVisit.and.returnValue(of(204));
+    visitService.deleteVisit.and.returnValue(of(null));
 
     component.deleteVisit(testVisits[0]);
     component.deleteVisit(testVisits[0]);

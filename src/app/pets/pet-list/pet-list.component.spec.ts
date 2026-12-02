@@ -79,7 +79,7 @@ describe('PetListComponent', () => {
   });
 
   it('Delete Pet button deletes the pet and clears it', () => {
-    petService.deletePet.and.returnValue(of(204));
+    petService.deletePet.and.returnValue(of(null));
 
     clickButton('Delete Pet');
 

@@ -67,13 +67,13 @@ describe('PettypeListComponent', () => {
   });
 
   it('Delete button removes the pet type from the list', () => {
-    pettypeService.deletePetType.and.returnValue(of(204));
+    pettypeService.deletePetType.and.returnValue(of(null));
     fixture.detectChanges();
 
     clickButton('Delete', 0);
 
     expect(pettypeService.deletePetType).toHaveBeenCalledOnceWith('1');
-    expect(component.responseStatus).toBe(204);
+    expect(component.responseStatus).toBeNull();
     expect(component.pettypes).toEqual([{id: 2, name: 'dog'}]);
   });
 

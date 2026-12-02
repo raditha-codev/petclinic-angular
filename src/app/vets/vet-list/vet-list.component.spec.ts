@@ -92,13 +92,13 @@ describe('VetListComponent', () => {
   });
 
   it('Delete Vet button removes the vet from the list', () => {
-    vetService.deleteVet.and.returnValue(of(204));
+    vetService.deleteVet.and.returnValue(of(null));
     fixture.detectChanges();
 
     clickButton('Delete Vet', 0);
 
     expect(vetService.deleteVet).toHaveBeenCalledOnceWith('1');
-    expect(component.responseStatus).toBe(204);
+    expect(component.responseStatus).toBeNull();
     expect(component.vets.map((v) => v.id)).toEqual([2]);
   });
 

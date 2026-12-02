@@ -89,13 +89,13 @@ describe('SpecialtyListComponent', () => {
   });
 
   it('Delete button removes the specialty from the list', () => {
-    specialtyService.deleteSpecialty.and.returnValue(of(204));
+    specialtyService.deleteSpecialty.and.returnValue(of(null));
     fixture.detectChanges();
 
     clickButton('Delete', 0);
 
     expect(specialtyService.deleteSpecialty).toHaveBeenCalledOnceWith('1');
-    expect(component.responseStatus).toBe(204);
+    expect(component.responseStatus).toBeNull();
     expect(component.specialties).toEqual([{id: 2, name: 'surgery'}]);
   });
 
