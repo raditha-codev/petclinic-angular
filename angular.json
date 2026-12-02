@@ -127,13 +127,11 @@
     "@schematics/angular:component": {
       "prefix": "app",
       "style": "css",
-      "type": "component",
-      "standalone": false
+      "type": "component"
     },
     "@schematics/angular:directive": {
       "prefix": "app",
-      "type": "directive",
-      "standalone": false
+      "type": "directive"
     },
     "@angular-eslint/schematics:application": {
       "setParserOptionsProject": true
@@ -154,8 +152,7 @@
       "typeSeparator": "."
     },
     "@schematics/angular:pipe": {
-      "typeSeparator": ".",
-      "standalone": false
+      "typeSeparator": "."
     },
     "@schematics/angular:resolver": {
       "typeSeparator": "."
