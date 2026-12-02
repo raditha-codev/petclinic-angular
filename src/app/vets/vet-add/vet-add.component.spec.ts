@@ -46,9 +46,8 @@ describe('VetAddComponent', () => {
     specialtyService.getSpecialties.and.returnValue(of(specialties));
     router = jasmine.createSpyObj<Router>('Router', ['navigate']);
     TestBed.configureTestingModule({
-      declarations: [VetAddComponent],
       schemas: [CUSTOM_ELEMENTS_SCHEMA],
-      imports: [FormsModule],
+      imports: [FormsModule, VetAddComponent],
       providers: [
         {provide: VetService, useValue: vetService},
         {provide: SpecialtyService, useValue: specialtyService},

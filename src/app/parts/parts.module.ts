@@ -29,9 +29,7 @@ import {WelcomeComponent} from './welcome/welcome.component';
 @NgModule({
   imports: [
     CommonModule,
-    FormsModule
-  ],
-  declarations: [
+    FormsModule,
     PageNotFoundComponent,
     WelcomeComponent
   ],
@@ -39,7 +37,6 @@ import {WelcomeComponent} from './welcome/welcome.component';
     PageNotFoundComponent,
     WelcomeComponent
   ]
-
 })
 export class PartsModule {
 }

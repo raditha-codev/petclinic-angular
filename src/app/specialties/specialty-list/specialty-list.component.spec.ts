@@ -42,9 +42,8 @@ describe('SpecialtyListComponent', () => {
     specialtyService = jasmine.createSpyObj<SpecialtyService>('SpecialtyService', ['getSpecialties', 'deleteSpecialty']);
     router = jasmine.createSpyObj<Router>('Router', ['navigate']);
     TestBed.configureTestingModule({
-      declarations: [SpecialtyListComponent],
       schemas: [CUSTOM_ELEMENTS_SCHEMA],
-      imports: [FormsModule],
+      imports: [FormsModule, SpecialtyListComponent],
       providers: [
         {provide: SpecialtyService, useValue: specialtyService},
         {provide: Router, useValue: router},

@@ -42,9 +42,8 @@ describe('VetListComponent', () => {
     vetService = jasmine.createSpyObj<VetService>('VetService', ['getVets', 'deleteVet']);
     router = jasmine.createSpyObj<Router>('Router', ['navigate']);
     TestBed.configureTestingModule({
-      declarations: [VetListComponent],
       schemas: [CUSTOM_ELEMENTS_SCHEMA],
-      imports: [FormsModule],
+      imports: [FormsModule, VetListComponent],
       providers: [
         {provide: VetService, useValue: vetService},
         {provide: Router, useValue: router},

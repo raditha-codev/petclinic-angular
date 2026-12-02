@@ -15,9 +15,8 @@ describe('SpecialtyAddComponent', () => {
   beforeEach(waitForAsync(() => {
     specialtyService = jasmine.createSpyObj<SpecialtyService>('SpecialtyService', ['addSpecialty']);
     TestBed.configureTestingModule({
-      declarations: [SpecialtyAddComponent],
       schemas: [CUSTOM_ELEMENTS_SCHEMA],
-      imports: [FormsModule],
+      imports: [FormsModule, SpecialtyAddComponent],
       providers: [{provide: SpecialtyService, useValue: specialtyService}],
     }).compileComponents();
   }));

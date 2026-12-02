@@ -15,9 +15,8 @@ describe('PettypeAddComponent', () => {
   beforeEach(waitForAsync(() => {
     pettypeService = jasmine.createSpyObj<PetTypeService>('PetTypeService', ['addPetType']);
     TestBed.configureTestingModule({
-      declarations: [PettypeAddComponent],
       schemas: [CUSTOM_ELEMENTS_SCHEMA],
-      imports: [FormsModule],
+      imports: [FormsModule, PettypeAddComponent],
       providers: [{provide: PetTypeService, useValue: pettypeService}],
     }).compileComponents();
   }));

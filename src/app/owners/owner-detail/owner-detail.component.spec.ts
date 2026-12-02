@@ -54,9 +54,8 @@ describe('OwnerDetailComponent', () => {
     ownerService = jasmine.createSpyObj<OwnerService>('OwnerService', ['getOwnerById']);
     ownerService.getOwnerById.and.returnValue(of(owner));
     TestBed.configureTestingModule({
-      declarations: [OwnerDetailComponent],
       schemas: [CUSTOM_ELEMENTS_SCHEMA],
-      imports: [FormsModule],
+      imports: [FormsModule, OwnerDetailComponent],
       providers: [
         provideRouter([]),
         {provide: OwnerService, useValue: ownerService},

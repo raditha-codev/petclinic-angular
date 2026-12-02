@@ -42,9 +42,8 @@ describe('VisitListComponent', () => {
     visitService = jasmine.createSpyObj<VisitService>('VisitService', ['deleteVisit']);
     router = jasmine.createSpyObj<Router>('Router', ['navigate']);
     TestBed.configureTestingModule({
-      declarations: [VisitListComponent],
       schemas: [CUSTOM_ELEMENTS_SCHEMA],
-      imports: [FormsModule],
+      imports: [FormsModule, VisitListComponent],
       providers: [
         {provide: VisitService, useValue: visitService},
         {provide: Router, useValue: router},

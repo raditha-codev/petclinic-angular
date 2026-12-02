@@ -41,9 +41,8 @@ describe('OwnerListComponent', () => {
   beforeEach(waitForAsync(() => {
     ownerService = jasmine.createSpyObj<OwnerService>('OwnerService', ['getOwners', 'searchOwners']);
     TestBed.configureTestingModule({
-      declarations: [OwnerListComponent],
       schemas: [NO_ERRORS_SCHEMA],
-      imports: [FormsModule],
+      imports: [FormsModule, OwnerListComponent],
       providers: [provideRouter([]), {provide: OwnerService, useValue: ownerService}],
     }).compileComponents();
   }));

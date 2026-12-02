@@ -34,9 +34,7 @@ import {SpecResolver} from './spec-resolver';
   imports: [
     CommonModule,
     FormsModule,
-    SpecialtiesRoutingModule
-  ],
-  declarations: [
+    SpecialtiesRoutingModule,
     SpecialtyListComponent,
     SpecialtyAddComponent,
     SpecialtyEditComponent

@@ -33,12 +33,11 @@ import {PettypesRoutingModule} from './pettypes-routing.module';
   imports: [
     CommonModule,
     FormsModule,
-    PettypesRoutingModule
-  ],
-  declarations: [
+    PettypesRoutingModule,
     PettypeListComponent,
     PettypeAddComponent,
-    PettypeEditComponent],
+    PettypeEditComponent
+  ],
   exports: [
     PettypeListComponent
   ],

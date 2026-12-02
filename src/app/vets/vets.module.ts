@@ -37,9 +37,7 @@ import {VetResolver} from './vet-resolver';
     FormsModule,
     ReactiveFormsModule,
     MatSelectModule,
-    VetsRoutingModule
-  ],
-  declarations: [
+    VetsRoutingModule,
     VetListComponent,
     VetEditComponent,
     VetAddComponent

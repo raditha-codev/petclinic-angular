@@ -47,9 +47,8 @@ describe('VetEditComponent', () => {
     vetService = jasmine.createSpyObj<VetService>('VetService', ['updateVet']);
     router = jasmine.createSpyObj<Router>('Router', ['navigate']);
     TestBed.configureTestingModule({
-      declarations: [VetEditComponent],
       schemas: [CUSTOM_ELEMENTS_SCHEMA],
-      imports: [ReactiveFormsModule, MatSelectModule, NoopAnimationsModule],
+      imports: [ReactiveFormsModule, MatSelectModule, NoopAnimationsModule, VetEditComponent],
       providers: [
         {provide: VetService, useValue: vetService},
         {provide: SpecialtyService, useValue: {}},
