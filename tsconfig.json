@@ -6,10 +6,10 @@
     "sourceMap": true,
     "declaration": false,
     "moduleResolution": "bundler",
+    "esModuleInterop": true,
     "emitDecoratorMetadata": true,
     "experimentalDecorators": true,
     "target": "ES2022",
-    "typeRoots": ["node_modules/@types"],
     "module": "es2020",
     "useDefineForClassFields": false
   },

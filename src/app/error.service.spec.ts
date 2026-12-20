@@ -23,11 +23,11 @@ import {HttpErrorHandler} from './error.service';
 
 describe('HttpErrorHandler', () => {
   let handler: HttpErrorHandler;
-  let consoleErrorSpy: jasmine.Spy;
+  let consoleErrorSpy: ReturnType<typeof vi.spyOn>;
 
   beforeEach(() => {
     handler = new HttpErrorHandler();
-    consoleErrorSpy = spyOn(console, 'error');
+    consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
   });
 
   function captureError(observable: Observable<unknown>): unknown {
@@ -39,8 +39,8 @@ describe('HttpErrorHandler', () => {
       error: (e) => (error = e),
       complete: () => (completed = true),
     });
-    expect(emitted).withContext('should not emit a value').toBeFalse();
-    expect(completed).withContext('should not complete').toBeFalse();
+    expect(emitted, 'should not emit a value').toBe(false);
+    expect(completed, 'should not complete').toBe(false);
     return error;
   }
 
@@ -127,7 +127,7 @@ describe('HttpErrorHandler', () => {
   });
 
   it('createHandleError curries the service name into handleError', () => {
-    spyOn(handler, 'handleError').and.callThrough();
+    vi.spyOn(handler, 'handleError');
 
     const handleError = handler.createHandleError('VetService');
     captureError(handleError('getVets', [])(serverError()));

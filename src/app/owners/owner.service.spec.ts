@@ -65,14 +65,13 @@ describe('OwnerService', () => {
   it('should return expected owners (called once)', () => {
     ownerService
       .getOwners()
-      .subscribe(
-        (owners) =>
-          expect(owners).toEqual(
-            expectedOwners,
-            'should return expected owners'
+      .subscribe({
+        next: (owners) =>
+          expect(owners, 'should return expected owners').toEqual(
+            expectedOwners
           ),
-        fail
-      );
+        error: (err) => expect.fail(String(err))
+      });
 
     // OwnerService should have made one request to GET owners from expected URL
     const req = httpTestingController.expectOne(ownerService.entityUrl);
@@ -108,10 +107,10 @@ describe('OwnerService', () => {
 
     ownerService
       .addOwner(owner)
-      .subscribe(
-        (data) => expect(data).toEqual(owner, 'should return new owner'),
-        fail
-      );
+      .subscribe({
+        next: (data) => expect(data, 'should return new owner').toEqual(owner),
+        error: (err) => expect.fail(String(err))
+      });
 
     const req = httpTestingController.expectOne(ownerService.entityUrl);
     expect(req.request.method).toEqual('POST');
@@ -139,7 +138,10 @@ describe('OwnerService', () => {
 
     ownerService
       .updateOwner(owner.id.toString(), owner)
-      .subscribe((data) => expect(data).toEqual(owner, 'updated owner'), fail);
+      .subscribe({
+        next: (data) => expect(data, 'updated owner').toEqual(owner),
+        error: (err) => expect.fail(String(err))
+      });
 
     const req = httpTestingController.expectOne(ownerService.entityUrl + '/'+owner.id);
     expect(req.request.method).toEqual('PUT');
@@ -164,7 +166,7 @@ describe('OwnerService', () => {
     let errorMessage: string | undefined;
 
     ownerService.getOwnerById(1).subscribe({
-      next: () => fail('Should have failed with 404 error'),
+      next: () => expect.fail('Should have failed with 404 error'),
       error: (message: string) => errorMessage = message,
     });
 

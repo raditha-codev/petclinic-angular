@@ -20,7 +20,7 @@
  * @author Vitaliy Fedoriv
  */
 
-import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
+import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {CUSTOM_ELEMENTS_SCHEMA} from '@angular/core';
 import {FormsModule, NgForm} from '@angular/forms';
 import {By} from '@angular/platform-browser';
@@ -28,7 +28,7 @@ import {provideAnimationsAsync} from '@angular/platform-browser/animations/async
 import {ActivatedRoute, Router} from '@angular/router';
 import {provideMomentDateAdapter} from '@angular/material-moment-adapter';
 import {MatDatepickerModule} from '@angular/material/datepicker';
-import * as moment from 'moment';
+import moment from 'moment';
 import {of, throwError} from 'rxjs';
 
 import {MY_DATE_FORMATS} from '../../app.config';
@@ -47,10 +47,10 @@ const routeId = '1';
 describe('VisitAddComponent', () => {
   let component: VisitAddComponent;
   let fixture: ComponentFixture<VisitAddComponent>;
-  let visitService: jasmine.SpyObj<VisitService>;
-  let petService: jasmine.SpyObj<PetService>;
-  let ownerService: jasmine.SpyObj<OwnerService>;
-  let router: jasmine.SpyObj<Router>;
+  let visitService: {addVisit: ReturnType<typeof vi.fn>};
+  let petService: {getPetById: ReturnType<typeof vi.fn>};
+  let ownerService: {getOwnerById: ReturnType<typeof vi.fn>};
+  let router: {navigate: ReturnType<typeof vi.fn>};
   let testPet: Pet;
 
   const owner: Owner = {
@@ -63,7 +63,7 @@ describe('VisitAddComponent', () => {
     pets: null,
   };
 
-  beforeEach(waitForAsync(() => {
+  beforeEach(async () => {
     testPet = {
       id: 1,
       name: 'Leo',
@@ -73,14 +73,14 @@ describe('VisitAddComponent', () => {
       owner: null,
       visits: [],
     };
-    visitService = jasmine.createSpyObj<VisitService>('VisitService', ['addVisit']);
-    petService = jasmine.createSpyObj<PetService>('PetService', ['getPetById']);
-    ownerService = jasmine.createSpyObj<OwnerService>('OwnerService', ['getOwnerById']);
-    router = jasmine.createSpyObj<Router>('Router', ['navigate']);
-    petService.getPetById.and.returnValue(of(testPet));
-    ownerService.getOwnerById.and.returnValue(of(owner));
+    visitService = {addVisit: vi.fn()};
+    petService = {getPetById: vi.fn()};
+    ownerService = {getOwnerById: vi.fn()};
+    router = {navigate: vi.fn()};
+    petService.getPetById.mockReturnValue(of(testPet));
+    ownerService.getOwnerById.mockReturnValue(of(owner));
 
-    TestBed.configureTestingModule({
+    await TestBed.configureTestingModule({
       schemas: [CUSTOM_ELEMENTS_SCHEMA],
       imports: [FormsModule, MatDatepickerModule, VisitAddComponent],
       providers: [
@@ -93,12 +93,12 @@ describe('VisitAddComponent', () => {
         {provide: ActivatedRoute, useValue: {snapshot: {params: {id: routeId}}, parent: null}},
       ],
     }).compileComponents();
-  }));
+  });
 
   beforeEach(() => {
     fixture = TestBed.createComponent(VisitAddComponent);
     component = fixture.componentInstance;
-    spyOn(console, 'log');
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
   });
 
   it('should create VisitAddComponent', () => {
@@ -109,8 +109,8 @@ describe('VisitAddComponent', () => {
   it('loads the pet and its owner on init', () => {
     fixture.detectChanges();
 
-    expect(petService.getPetById).toHaveBeenCalledOnceWith(routeId as unknown as number);
-    expect(ownerService.getOwnerById).toHaveBeenCalledOnceWith(6);
+    expect(petService.getPetById).toHaveBeenCalledExactlyOnceWith(routeId as unknown as number);
+    expect(ownerService.getOwnerById).toHaveBeenCalledExactlyOnceWith(6);
     expect(component.currentPet).toEqual(testPet);
     expect(component.visit.pet).toEqual(testPet);
     expect(component.currentPetType).toEqual({id: 1, name: 'cat'});
@@ -118,7 +118,7 @@ describe('VisitAddComponent', () => {
   });
 
   it('sets errorMessage when loading the pet fails', () => {
-    petService.getPetById.and.returnValue(throwError(() => 'pet not found'));
+    petService.getPetById.mockReturnValue(throwError(() => 'pet not found'));
 
     fixture.detectChanges();
 
@@ -129,22 +129,22 @@ describe('VisitAddComponent', () => {
   it('onSubmit adds the visit with a formatted date and navigates to the owner', () => {
     fixture.detectChanges();
     const saved = {id: 9, date: '2024-05-02', description: 'checkup', pet: testPet} as Visit;
-    visitService.addVisit.and.returnValue(of(saved));
+    visitService.addVisit.mockReturnValue(of(saved));
 
     component.onSubmit({id: 99, date: new Date(2024, 4, 2) as any, description: 'checkup', pet: testPet});
 
-    expect(visitService.addVisit).toHaveBeenCalledOnceWith(jasmine.objectContaining({
+    expect(visitService.addVisit).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
       id: null,
       date: '2024-05-02',
       description: 'checkup',
     }));
     expect(component.visit).toEqual(saved);
-    expect(component.addedSuccess).toBeTrue();
+    expect(component.addedSuccess).toBe(true);
     expect(router.navigate).toHaveBeenCalledWith(['/owners', 6]);
   });
 
   it('Add Visit button submits the form with the loaded pet', async () => {
-    visitService.addVisit.and.returnValue(of({id: 9} as Visit));
+    visitService.addVisit.mockReturnValue(of({id: 9} as Visit));
     fixture.detectChanges();
     await fixture.whenStable();
     component.visit.date = new Date(2024, 4, 2) as any;
@@ -155,7 +155,7 @@ describe('VisitAddComponent', () => {
 
     fixture.nativeElement.querySelector('button[type="submit"]').click();
 
-    expect(visitService.addVisit).toHaveBeenCalledOnceWith(jasmine.objectContaining({
+    expect(visitService.addVisit).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
       id: null,
       date: '2024-05-02',
       description: 'checkup',
@@ -166,7 +166,7 @@ describe('VisitAddComponent', () => {
 
   it('opens the MatDatepicker, selects a date, submits formatted value, and navigates to the owner', async () => {
     const expectedDate = moment().date(15);
-    visitService.addVisit.and.returnValue(of({id: 10} as Visit));
+    visitService.addVisit.mockReturnValue(of({id: 10} as Visit));
     fixture.detectChanges();
     await fixture.whenStable();
 
@@ -186,10 +186,10 @@ describe('VisitAddComponent', () => {
     fixture.detectChanges();
 
     const submitButton: HTMLButtonElement = fixture.nativeElement.querySelector('button[type="submit"]');
-    expect(submitButton.disabled).toBeFalse();
+    expect(submitButton.disabled).toBe(false);
     submitButton.click();
 
-    expect(visitService.addVisit).toHaveBeenCalledOnceWith(jasmine.objectContaining({
+    expect(visitService.addVisit).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
       id: null,
       date: expectedDate.format('YYYY-MM-DD'),
       description: 'annual checkup',
@@ -200,12 +200,12 @@ describe('VisitAddComponent', () => {
 
   it('onSubmit sets errorMessage and does not navigate when addVisit fails', () => {
     fixture.detectChanges();
-    visitService.addVisit.and.returnValue(throwError(() => 'invalid visit'));
+    visitService.addVisit.mockReturnValue(throwError(() => 'invalid visit'));
 
     component.onSubmit({date: '2024-05-02', description: 'checkup'} as Visit);
 
     expect(component.errorMessage).toBe('invalid visit');
-    expect(component.addedSuccess).toBeFalse();
+    expect(component.addedSuccess).toBe(false);
     expect(router.navigate).not.toHaveBeenCalled();
   });
 });

@@ -20,7 +20,7 @@
  * @author Vitaliy Fedoriv
  */
 
-import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
+import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {By} from '@angular/platform-browser';
 import {NO_ERRORS_SCHEMA} from '@angular/core';
 import {FormsModule} from '@angular/forms';
@@ -34,18 +34,18 @@ import {Owner} from '../owner';
 describe('OwnerListComponent', () => {
   let component: OwnerListComponent;
   let fixture: ComponentFixture<OwnerListComponent>;
-  let ownerService: jasmine.SpyObj<OwnerService>;
+  let ownerService: {getOwners: ReturnType<typeof vi.fn>; searchOwners: ReturnType<typeof vi.fn>};
   let router: Router;
   let testOwners: Owner[];
 
-  beforeEach(waitForAsync(() => {
-    ownerService = jasmine.createSpyObj<OwnerService>('OwnerService', ['getOwners', 'searchOwners']);
-    TestBed.configureTestingModule({
+  beforeEach(async () => {
+    ownerService = {getOwners: vi.fn(), searchOwners: vi.fn()};
+    await TestBed.configureTestingModule({
       schemas: [NO_ERRORS_SCHEMA],
       imports: [FormsModule, OwnerListComponent],
       providers: [provideRouter([]), {provide: OwnerService, useValue: ownerService}],
     }).compileComponents();
-  }));
+  });
 
   beforeEach(() => {
     testOwners = [{
@@ -65,12 +65,12 @@ describe('OwnerListComponent', () => {
         visits: null,
       }],
     }];
-    ownerService.getOwners.and.returnValue(of(testOwners));
+    ownerService.getOwners.mockReturnValue(of(testOwners));
 
     fixture = TestBed.createComponent(OwnerListComponent);
     component = fixture.componentInstance;
     router = TestBed.inject(Router);
-    spyOn(router, 'navigate');
+    vi.spyOn(router, 'navigate').mockResolvedValue(true);
   });
 
   it('should create OwnerListComponent', () => {
@@ -83,7 +83,7 @@ describe('OwnerListComponent', () => {
 
     expect(ownerService.getOwners).toHaveBeenCalledTimes(1);
     expect(component.owners).toEqual(testOwners);
-    expect(component.isOwnersDataReceived).toBeTrue();
+    expect(component.isOwnersDataReceived).toBe(true);
   });
 
   it('renders the owner full name', () => {
@@ -94,12 +94,12 @@ describe('OwnerListComponent', () => {
   });
 
   it('sets errorMessage and still marks data as received when loading fails', () => {
-    ownerService.getOwners.and.returnValue(throwError(() => 'server down'));
+    ownerService.getOwners.mockReturnValue(throwError(() => 'server down'));
 
     fixture.detectChanges();
 
     expect(component.errorMessage).toBe('server down');
-    expect(component.isOwnersDataReceived).toBeTrue();
+    expect(component.isOwnersDataReceived).toBe(true);
   });
 
   it('onSelect navigates to the owner detail page', () => {
@@ -120,7 +120,7 @@ describe('OwnerListComponent', () => {
 
   it('searchByLastName with an empty string reloads all owners', () => {
     fixture.detectChanges();
-    ownerService.getOwners.calls.reset();
+    ownerService.getOwners.mockClear();
 
     component.searchByLastName('');
 
@@ -130,17 +130,17 @@ describe('OwnerListComponent', () => {
 
   it('searchByLastName delegates to OwnerService.searchOwners', () => {
     const found = [{...testOwners[0], id: 2, lastName: 'Davis'}];
-    ownerService.searchOwners.and.returnValue(of(found));
+    ownerService.searchOwners.mockReturnValue(of(found));
     fixture.detectChanges();
 
     component.searchByLastName('Davis');
 
-    expect(ownerService.searchOwners).toHaveBeenCalledOnceWith('Davis');
+    expect(ownerService.searchOwners).toHaveBeenCalledExactlyOnceWith('Davis');
     expect(component.owners).toEqual(found);
   });
 
   it('searchByLastName clears the owners list when the search fails', () => {
-    ownerService.searchOwners.and.returnValue(throwError(() => 'not found'));
+    ownerService.searchOwners.mockReturnValue(throwError(() => 'not found'));
     fixture.detectChanges();
 
     component.searchByLastName('Nobody');

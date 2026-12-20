@@ -20,7 +20,7 @@
  * @author Vitaliy Fedoriv
  */
 
-import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
+import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {CUSTOM_ELEMENTS_SCHEMA} from '@angular/core';
 import {FormsModule} from '@angular/forms';
 import {ActivatedRoute, Router} from '@angular/router';
@@ -42,10 +42,10 @@ const routeId = '1';
 describe('PetEditComponent', () => {
   let component: PetEditComponent;
   let fixture: ComponentFixture<PetEditComponent>;
-  let petService: jasmine.SpyObj<PetService>;
-  let ownerService: jasmine.SpyObj<OwnerService>;
-  let petTypeService: jasmine.SpyObj<PetTypeService>;
-  let router: jasmine.SpyObj<Router>;
+  let petService: {getPetById: ReturnType<typeof vi.fn>; updatePet: ReturnType<typeof vi.fn>};
+  let ownerService: {getOwnerById: ReturnType<typeof vi.fn>};
+  let petTypeService: {getPetTypes: ReturnType<typeof vi.fn>};
+  let router: {navigate: ReturnType<typeof vi.fn>};
   let testPet: Pet;
 
   const owner: Owner = {
@@ -59,7 +59,7 @@ describe('PetEditComponent', () => {
   };
   const petTypes: PetType[] = [{id: 1, name: 'cat'}, {id: 2, name: 'dog'}];
 
-  beforeEach(waitForAsync(() => {
+  beforeEach(async () => {
     testPet = {
       id: 1,
       name: 'Leo',
@@ -69,15 +69,15 @@ describe('PetEditComponent', () => {
       owner,
       visits: null,
     };
-    petService = jasmine.createSpyObj<PetService>('PetService', ['getPetById', 'updatePet']);
-    ownerService = jasmine.createSpyObj<OwnerService>('OwnerService', ['getOwnerById']);
-    petTypeService = jasmine.createSpyObj<PetTypeService>('PetTypeService', ['getPetTypes']);
-    router = jasmine.createSpyObj<Router>('Router', ['navigate']);
-    petService.getPetById.and.returnValue(of(testPet));
-    ownerService.getOwnerById.and.returnValue(of(owner));
-    petTypeService.getPetTypes.and.returnValue(of(petTypes));
+    petService = {getPetById: vi.fn(), updatePet: vi.fn()};
+    ownerService = {getOwnerById: vi.fn()};
+    petTypeService = {getPetTypes: vi.fn()};
+    router = {navigate: vi.fn()};
+    petService.getPetById.mockReturnValue(of(testPet));
+    ownerService.getOwnerById.mockReturnValue(of(owner));
+    petTypeService.getPetTypes.mockReturnValue(of(petTypes));
 
-    TestBed.configureTestingModule({
+    await TestBed.configureTestingModule({
       schemas: [CUSTOM_ELEMENTS_SCHEMA],
       imports: [FormsModule, MatDatepickerModule, MatMomentDateModule, PetEditComponent],
       providers: [
@@ -88,7 +88,7 @@ describe('PetEditComponent', () => {
         {provide: ActivatedRoute, useValue: {snapshot: {params: {id: routeId}}}},
       ],
     }).compileComponents();
-  }));
+  });
 
   beforeEach(() => {
     fixture = TestBed.createComponent(PetEditComponent);
@@ -104,8 +104,8 @@ describe('PetEditComponent', () => {
     fixture.detectChanges();
 
     expect(petTypeService.getPetTypes).toHaveBeenCalledTimes(1);
-    expect(petService.getPetById).toHaveBeenCalledOnceWith(routeId as unknown as number);
-    expect(ownerService.getOwnerById).toHaveBeenCalledOnceWith(1);
+    expect(petService.getPetById).toHaveBeenCalledExactlyOnceWith(routeId as unknown as number);
+    expect(ownerService.getOwnerById).toHaveBeenCalledExactlyOnceWith(1);
     expect(component.petTypes).toEqual(petTypes);
     expect(component.pet).toEqual(testPet);
     expect(component.currentOwner).toEqual(owner);
@@ -113,7 +113,7 @@ describe('PetEditComponent', () => {
   });
 
   it('sets errorMessage when loading the pet fails', () => {
-    petService.getPetById.and.returnValue(throwError(() => 'pet not found'));
+    petService.getPetById.mockReturnValue(throwError(() => 'pet not found'));
 
     fixture.detectChanges();
 
@@ -123,13 +123,13 @@ describe('PetEditComponent', () => {
 
   it('onSubmit updates the pet with the current type and formatted birth date', () => {
     fixture.detectChanges();
-    petService.updatePet.and.returnValue(of(testPet));
+    petService.updatePet.mockReturnValue(of(testPet));
     component.currentType = petTypes[1];
     const edited = {...testPet, name: 'Max', birthDate: new Date(2011, 2, 4) as any};
 
     component.onSubmit(edited);
 
-    expect(petService.updatePet).toHaveBeenCalledOnceWith('1', jasmine.objectContaining({
+    expect(petService.updatePet).toHaveBeenCalledExactlyOnceWith('1', expect.objectContaining({
       name: 'Max',
       birthDate: '2011-03-04',
       type: petTypes[1],
@@ -139,7 +139,7 @@ describe('PetEditComponent', () => {
 
   it('onSubmit sets errorMessage and does not navigate when the update fails', () => {
     fixture.detectChanges();
-    petService.updatePet.and.returnValue(throwError(() => 'update failed'));
+    petService.updatePet.mockReturnValue(throwError(() => 'update failed'));
 
     component.onSubmit({...testPet});
 

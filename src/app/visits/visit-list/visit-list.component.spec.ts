@@ -20,7 +20,7 @@
  * @author Vitaliy Fedoriv
  */
 
-import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
+import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {CUSTOM_ELEMENTS_SCHEMA} from '@angular/core';
 import {FormsModule} from '@angular/forms';
 import {Router} from '@angular/router';
@@ -34,14 +34,14 @@ import {Visit} from '../visit';
 describe('VisitListComponent', () => {
   let component: VisitListComponent;
   let fixture: ComponentFixture<VisitListComponent>;
-  let visitService: jasmine.SpyObj<VisitService>;
-  let router: jasmine.SpyObj<Router>;
+  let visitService: {deleteVisit: ReturnType<typeof vi.fn>};
+  let router: {navigate: ReturnType<typeof vi.fn>};
   let testVisits: Visit[];
 
-  beforeEach(waitForAsync(() => {
-    visitService = jasmine.createSpyObj<VisitService>('VisitService', ['deleteVisit']);
-    router = jasmine.createSpyObj<Router>('Router', ['navigate']);
-    TestBed.configureTestingModule({
+  beforeEach(async () => {
+    visitService = {deleteVisit: vi.fn()};
+    router = {navigate: vi.fn()};
+    await TestBed.configureTestingModule({
       schemas: [CUSTOM_ELEMENTS_SCHEMA],
       imports: [FormsModule, VisitListComponent],
       providers: [
@@ -49,7 +49,7 @@ describe('VisitListComponent', () => {
         {provide: Router, useValue: router},
       ],
     }).compileComponents();
-  }));
+  });
 
   beforeEach(() => {
     testVisits = [
@@ -59,7 +59,7 @@ describe('VisitListComponent', () => {
     fixture = TestBed.createComponent(VisitListComponent);
     component = fixture.componentInstance;
     component.visits = testVisits;
-    spyOn(console, 'log');
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
     fixture.detectChanges();
   });
 
@@ -78,28 +78,28 @@ describe('VisitListComponent', () => {
   });
 
   it('Delete Visit button removes the visit from the list', () => {
-    visitService.deleteVisit.and.returnValue(of(null));
+    visitService.deleteVisit.mockReturnValue(of(null));
 
     clickButton('Delete Visit', 0);
 
-    expect(visitService.deleteVisit).toHaveBeenCalledOnceWith('1');
+    expect(visitService.deleteVisit).toHaveBeenCalledExactlyOnceWith('1');
     expect(component.responseStatus).toBeNull();
     expect(component.visits.map((v) => v.id)).toEqual([2]);
-    expect(component.noVisits).toBeFalse();
+    expect(component.noVisits).toBe(false);
   });
 
   it('sets noVisits once the last visit is deleted', () => {
-    visitService.deleteVisit.and.returnValue(of(null));
+    visitService.deleteVisit.mockReturnValue(of(null));
 
     component.deleteVisit(testVisits[0]);
     component.deleteVisit(testVisits[0]);
 
     expect(component.visits.length).toBe(0);
-    expect(component.noVisits).toBeTrue();
+    expect(component.noVisits).toBe(true);
   });
 
   it('keeps the list and sets errorMessage when deletion fails', () => {
-    visitService.deleteVisit.and.returnValue(throwError(() => 'delete failed'));
+    visitService.deleteVisit.mockReturnValue(throwError(() => 'delete failed'));
 
     component.deleteVisit(testVisits[0]);
 

@@ -20,7 +20,7 @@
  * @author Vitaliy Fedoriv
  */
 
-import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
+import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {CUSTOM_ELEMENTS_SCHEMA} from '@angular/core';
 import {By} from '@angular/platform-browser';
 import {FormsModule} from '@angular/forms';
@@ -37,7 +37,7 @@ const routeId = '10';
 describe('OwnerDetailComponent', () => {
   let component: OwnerDetailComponent;
   let fixture: ComponentFixture<OwnerDetailComponent>;
-  let ownerService: jasmine.SpyObj<OwnerService>;
+  let ownerService: {getOwnerById: ReturnType<typeof vi.fn>};
   let router: Router;
 
   const owner: Owner = {
@@ -50,10 +50,10 @@ describe('OwnerDetailComponent', () => {
     pets: [],
   };
 
-  beforeEach(waitForAsync(() => {
-    ownerService = jasmine.createSpyObj<OwnerService>('OwnerService', ['getOwnerById']);
-    ownerService.getOwnerById.and.returnValue(of(owner));
-    TestBed.configureTestingModule({
+  beforeEach(async () => {
+    ownerService = {getOwnerById: vi.fn()};
+    ownerService.getOwnerById.mockReturnValue(of(owner));
+    await TestBed.configureTestingModule({
       schemas: [CUSTOM_ELEMENTS_SCHEMA],
       imports: [FormsModule, OwnerDetailComponent],
       providers: [
@@ -62,13 +62,13 @@ describe('OwnerDetailComponent', () => {
         {provide: ActivatedRoute, useValue: {snapshot: {params: {id: routeId}}}},
       ],
     }).compileComponents();
-  }));
+  });
 
   beforeEach(() => {
     fixture = TestBed.createComponent(OwnerDetailComponent);
     component = fixture.componentInstance;
     router = TestBed.inject(Router);
-    spyOn(router, 'navigate');
+    vi.spyOn(router, 'navigate').mockResolvedValue(true);
   });
 
   function clickButton(text: string) {
@@ -85,13 +85,13 @@ describe('OwnerDetailComponent', () => {
   it('loads the owner by route id and renders the full name', () => {
     fixture.detectChanges();
 
-    expect(ownerService.getOwnerById).toHaveBeenCalledOnceWith(routeId as unknown as number);
+    expect(ownerService.getOwnerById).toHaveBeenCalledExactlyOnceWith(routeId as unknown as number);
     const fullName = fixture.debugElement.query(By.css('.ownerFullName')).nativeElement;
     expect(fullName.textContent.trim()).toBe('James Franklin');
   });
 
   it('sets errorMessage when loading the owner fails', () => {
-    ownerService.getOwnerById.and.returnValue(throwError(() => 'owner not found'));
+    ownerService.getOwnerById.mockReturnValue(throwError(() => 'owner not found'));
 
     fixture.detectChanges();
 

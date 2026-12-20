@@ -20,7 +20,7 @@
  * @author Vitaliy Fedoriv
  */
 
-import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
+import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {CUSTOM_ELEMENTS_SCHEMA} from '@angular/core';
 import {FormsModule} from '@angular/forms';
 import {Router} from '@angular/router';
@@ -35,14 +35,14 @@ import {VisitListComponent} from '../../visits/visit-list/visit-list.component';
 describe('PetListComponent', () => {
   let component: PetListComponent;
   let fixture: ComponentFixture<PetListComponent>;
-  let petService: jasmine.SpyObj<PetService>;
-  let router: jasmine.SpyObj<Router>;
+  let petService: {deletePet: ReturnType<typeof vi.fn>};
+  let router: {navigate: ReturnType<typeof vi.fn>};
   let inputPet: Pet;
 
-  beforeEach(waitForAsync(() => {
-    petService = jasmine.createSpyObj<PetService>('PetService', ['deletePet']);
-    router = jasmine.createSpyObj<Router>('Router', ['navigate']);
-    TestBed.configureTestingModule({
+  beforeEach(async () => {
+    petService = {deletePet: vi.fn()};
+    router = {navigate: vi.fn()};
+    await TestBed.configureTestingModule({
       schemas: [CUSTOM_ELEMENTS_SCHEMA],
       imports: [FormsModule, PetListComponent],
       providers: [
@@ -55,7 +55,7 @@ describe('PetListComponent', () => {
         add: {schemas: [CUSTOM_ELEMENTS_SCHEMA]},
       })
       .compileComponents();
-  }));
+  });
 
   beforeEach(() => {
     fixture = TestBed.createComponent(PetListComponent);
@@ -84,22 +84,22 @@ describe('PetListComponent', () => {
   });
 
   it('Delete Pet button deletes the pet and clears it', () => {
-    petService.deletePet.and.returnValue(of(null));
+    petService.deletePet.mockReturnValue(of(null));
 
     clickButton('Delete Pet');
 
-    expect(petService.deletePet).toHaveBeenCalledOnceWith('1');
-    expect(component.deleteSuccess).toBeTrue();
+    expect(petService.deletePet).toHaveBeenCalledExactlyOnceWith('1');
+    expect(component.deleteSuccess).toBe(true);
     expect(component.pet).toEqual({} as Pet);
   });
 
   it('sets errorMessage and keeps the pet when deletion fails', () => {
-    petService.deletePet.and.returnValue(throwError(() => 'delete failed'));
+    petService.deletePet.mockReturnValue(throwError(() => 'delete failed'));
 
     component.deletePet(inputPet);
 
     expect(component.errorMessage).toBe('delete failed');
-    expect(component.deleteSuccess).toBeFalse();
+    expect(component.deleteSuccess).toBe(false);
     expect(component.pet).toBe(inputPet);
   });
 

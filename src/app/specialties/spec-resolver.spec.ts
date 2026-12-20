@@ -25,12 +25,12 @@ import {Specialty} from './specialty';
 
 describe('SpecResolver', () => {
   let resolver: SpecResolver;
-  let specialtyService: jasmine.SpyObj<SpecialtyService>;
+  let specialtyService: {getSpecialties: ReturnType<typeof vi.fn>};
 
   const specialties: Specialty[] = [{id: 1, name: 'radiology'}, {id: 2, name: 'surgery'}];
 
   beforeEach(() => {
-    specialtyService = jasmine.createSpyObj<SpecialtyService>('SpecialtyService', ['getSpecialties']);
+    specialtyService = {getSpecialties: vi.fn()};
     TestBed.configureTestingModule({
       providers: [SpecResolver, {provide: SpecialtyService, useValue: specialtyService}],
     });
@@ -39,7 +39,7 @@ describe('SpecResolver', () => {
 
   it('delegates resolve() to SpecialtyService.getSpecialties()', () => {
     const specialties$ = of(specialties);
-    specialtyService.getSpecialties.and.returnValue(specialties$);
+    specialtyService.getSpecialties.mockReturnValue(specialties$);
 
     const result = resolver.resolve();
 
@@ -48,7 +48,7 @@ describe('SpecResolver', () => {
   });
 
   it('emits the specialties returned by the service', () => {
-    specialtyService.getSpecialties.and.returnValue(of(specialties));
+    specialtyService.getSpecialties.mockReturnValue(of(specialties));
     let resolved: Specialty[];
 
     (resolver.resolve() as Observable<Specialty[]>).subscribe((value) => (resolved = value));

@@ -20,7 +20,7 @@
  * @author Vitaliy Fedoriv
  */
 
-import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
+import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {CUSTOM_ELEMENTS_SCHEMA} from '@angular/core';
 import {FormsModule} from '@angular/forms';
 import {ActivatedRoute, Router} from '@angular/router';
@@ -34,15 +34,15 @@ import {Specialty} from '../specialty';
 describe('SpecialtyEditComponent', () => {
   let component: SpecialtyEditComponent;
   let fixture: ComponentFixture<SpecialtyEditComponent>;
-  let specialtyService: jasmine.SpyObj<SpecialtyService>;
-  let router: jasmine.SpyObj<Router>;
+  let specialtyService: {getSpecialtyById: ReturnType<typeof vi.fn>; updateSpecialty: ReturnType<typeof vi.fn>};
+  let router: {navigate: ReturnType<typeof vi.fn>};
   const testSpecialty: Specialty = {id: 1, name: 'radiology'};
 
-  beforeEach(waitForAsync(() => {
-    specialtyService = jasmine.createSpyObj<SpecialtyService>('SpecialtyService', ['getSpecialtyById', 'updateSpecialty']);
-    specialtyService.getSpecialtyById.and.returnValue(of(testSpecialty));
-    router = jasmine.createSpyObj<Router>('Router', ['navigate']);
-    TestBed.configureTestingModule({
+  beforeEach(async () => {
+    specialtyService = {getSpecialtyById: vi.fn(), updateSpecialty: vi.fn()};
+    specialtyService.getSpecialtyById.mockReturnValue(of(testSpecialty));
+    router = {navigate: vi.fn()};
+    await TestBed.configureTestingModule({
       schemas: [CUSTOM_ELEMENTS_SCHEMA],
       imports: [FormsModule, SpecialtyEditComponent],
       providers: [
@@ -51,12 +51,12 @@ describe('SpecialtyEditComponent', () => {
         {provide: ActivatedRoute, useValue: {snapshot: {params: {id: '1'}}}},
       ],
     }).compileComponents();
-  }));
+  });
 
   beforeEach(() => {
     fixture = TestBed.createComponent(SpecialtyEditComponent);
     component = fixture.componentInstance;
-    spyOn(console, 'log');
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
   });
 
   it('should create SpecialtyEditComponent', () => {
@@ -67,12 +67,12 @@ describe('SpecialtyEditComponent', () => {
   it('loads the specialty from the route id on init', () => {
     fixture.detectChanges();
 
-    expect(specialtyService.getSpecialtyById).toHaveBeenCalledOnceWith('1');
+    expect(specialtyService.getSpecialtyById).toHaveBeenCalledExactlyOnceWith('1');
     expect(component.specialty).toEqual(testSpecialty);
   });
 
   it('sets errorMessage when loading fails', () => {
-    specialtyService.getSpecialtyById.and.returnValue(throwError(() => 'not found'));
+    specialtyService.getSpecialtyById.mockReturnValue(throwError(() => 'not found'));
 
     fixture.detectChanges();
 
@@ -80,17 +80,17 @@ describe('SpecialtyEditComponent', () => {
   });
 
   it('onSubmit updates the specialty and navigates back to the list', () => {
-    specialtyService.updateSpecialty.and.returnValue(of(testSpecialty));
+    specialtyService.updateSpecialty.mockReturnValue(of(testSpecialty));
     fixture.detectChanges();
 
     component.onSubmit({id: 1, name: 'surgery'});
 
-    expect(specialtyService.updateSpecialty).toHaveBeenCalledOnceWith('1', {id: 1, name: 'surgery'});
+    expect(specialtyService.updateSpecialty).toHaveBeenCalledExactlyOnceWith('1', {id: 1, name: 'surgery'});
     expect(router.navigate).toHaveBeenCalledWith(['/specialties']);
   });
 
   it('onSubmit sets errorMessage and does not navigate when the update fails', () => {
-    specialtyService.updateSpecialty.and.returnValue(throwError(() => 'update failed'));
+    specialtyService.updateSpecialty.mockReturnValue(throwError(() => 'update failed'));
     fixture.detectChanges();
 
     component.onSubmit({id: 1, name: 'surgery'});

@@ -1,4 +1,4 @@
-import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
+import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {CUSTOM_ELEMENTS_SCHEMA} from '@angular/core';
 import {FormsModule} from '@angular/forms';
 import {ActivatedRoute, Router} from '@angular/router';
@@ -12,15 +12,15 @@ import {PetType} from '../pettype';
 describe('PettypeEditComponent', () => {
   let component: PettypeEditComponent;
   let fixture: ComponentFixture<PettypeEditComponent>;
-  let pettypeService: jasmine.SpyObj<PetTypeService>;
-  let router: jasmine.SpyObj<Router>;
+  let pettypeService: {getPetTypeById: ReturnType<typeof vi.fn>; updatePetType: ReturnType<typeof vi.fn>};
+  let router: {navigate: ReturnType<typeof vi.fn>};
   const testPettype: PetType = {id: 1, name: 'cat'};
 
-  beforeEach(waitForAsync(() => {
-    pettypeService = jasmine.createSpyObj<PetTypeService>('PetTypeService', ['getPetTypeById', 'updatePetType']);
-    pettypeService.getPetTypeById.and.returnValue(of(testPettype));
-    router = jasmine.createSpyObj<Router>('Router', ['navigate']);
-    TestBed.configureTestingModule({
+  beforeEach(async () => {
+    pettypeService = {getPetTypeById: vi.fn(), updatePetType: vi.fn()};
+    pettypeService.getPetTypeById.mockReturnValue(of(testPettype));
+    router = {navigate: vi.fn()};
+    await TestBed.configureTestingModule({
       schemas: [CUSTOM_ELEMENTS_SCHEMA],
       imports: [FormsModule, PettypeEditComponent],
       providers: [
@@ -29,12 +29,12 @@ describe('PettypeEditComponent', () => {
         {provide: ActivatedRoute, useValue: {snapshot: {params: {id: '1'}}}},
       ],
     }).compileComponents();
-  }));
+  });
 
   beforeEach(() => {
     fixture = TestBed.createComponent(PettypeEditComponent);
     component = fixture.componentInstance;
-    spyOn(console, 'log');
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
   });
 
   it('should create PettypeEditComponent', () => {
@@ -45,12 +45,12 @@ describe('PettypeEditComponent', () => {
   it('loads the pet type from the route id on init', () => {
     fixture.detectChanges();
 
-    expect(pettypeService.getPetTypeById).toHaveBeenCalledOnceWith('1');
+    expect(pettypeService.getPetTypeById).toHaveBeenCalledExactlyOnceWith('1');
     expect(component.pettype).toEqual(testPettype);
   });
 
   it('sets errorMessage when loading fails', () => {
-    pettypeService.getPetTypeById.and.returnValue(throwError(() => 'not found'));
+    pettypeService.getPetTypeById.mockReturnValue(throwError(() => 'not found'));
 
     fixture.detectChanges();
 
@@ -58,17 +58,17 @@ describe('PettypeEditComponent', () => {
   });
 
   it('onSubmit updates the pet type and navigates back to the list', () => {
-    pettypeService.updatePetType.and.returnValue(of(testPettype));
+    pettypeService.updatePetType.mockReturnValue(of(testPettype));
     fixture.detectChanges();
 
     component.onSubmit({id: 1, name: 'kitten'});
 
-    expect(pettypeService.updatePetType).toHaveBeenCalledOnceWith('1', {id: 1, name: 'kitten'});
+    expect(pettypeService.updatePetType).toHaveBeenCalledExactlyOnceWith('1', {id: 1, name: 'kitten'});
     expect(router.navigate).toHaveBeenCalledWith(['/pettypes']);
   });
 
   it('onSubmit sets errorMessage and does not navigate when the update fails', () => {
-    pettypeService.updatePetType.and.returnValue(throwError(() => 'update failed'));
+    pettypeService.updatePetType.mockReturnValue(throwError(() => 'update failed'));
     fixture.detectChanges();
 
     component.onSubmit({id: 1, name: 'kitten'});
