@@ -31,24 +31,28 @@
       </tr>
       </thead>
       <tbody>
-      <tr *ngFor="let vet of vets">
+      @for (vet of vets; track vet) {
+      <tr>
         <td>
           {{ vet.firstName }} {{ vet.lastName }}
         </td>
         <td>
-          <div *ngFor="let spec of vet.specialties">
+          @for (spec of vet.specialties; track spec) {
+          <div>
             {{ spec.name }}
           </div>
+          }
         </td>
         <td>
           <button class="btn btn-default" (click)="editVet(vet)">Edit Vet</button>
           <button class="btn btn-default" (click)="deleteVet(vet)">Delete Vet</button>
         </td>
       </tr>
+      }
       </tbody>
     </table>
     <div>
-      <button *ngIf="isVetDataReceived" class="btn btn-default" (click)="gotoHome()">Home</button>
-      <button *ngIf="isVetDataReceived" class="btn btn-default" (click)="addVet()">Add Vet</button>
+      @if (isVetDataReceived) { <button class="btn btn-default" (click)="gotoHome()">Home</button> }
+      @if (isVetDataReceived) { <button class="btn btn-default" (click)="addVet()">Add Vet</button> }
     </div>
   </div>

@@ -22,13 +22,17 @@
 
 import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
 import {CUSTOM_ELEMENTS_SCHEMA} from '@angular/core';
-import {FormsModule} from '@angular/forms';
+import {FormsModule, NgForm} from '@angular/forms';
 import {ActivatedRoute, Router} from '@angular/router';
 import {By} from '@angular/platform-browser';
-import {MatMomentDateModule} from '@angular/material-moment-adapter';
+import {provideAnimationsAsync} from '@angular/platform-browser/animations/async';
+import {provideMomentDateAdapter} from '@angular/material-moment-adapter';
 import {MatDatepickerModule} from '@angular/material/datepicker';
+import * as moment from 'moment';
 import {of, throwError} from 'rxjs';
 
+import {MY_DATE_FORMATS} from '../../app.config';
+import {selectMatDatepickerDay} from '../../testing/datepicker-test-helper';
 import {PetAddComponent} from './pet-add.component';
 import {PetService} from '../pet.service';
 import {Pet} from '../pet';
@@ -69,8 +73,10 @@ describe('PetAddComponent', () => {
 
     TestBed.configureTestingModule({
       schemas: [CUSTOM_ELEMENTS_SCHEMA],
-      imports: [FormsModule, MatDatepickerModule, MatMomentDateModule, PetAddComponent],
+      imports: [FormsModule, MatDatepickerModule, PetAddComponent],
       providers: [
+        provideAnimationsAsync('noop'),
+        provideMomentDateAdapter(MY_DATE_FORMATS),
         {provide: PetService, useValue: petService},
         {provide: OwnerService, useValue: ownerService},
         {provide: PetTypeService, useValue: petTypeService},
@@ -152,6 +158,45 @@ describe('PetAddComponent', () => {
 
     back.triggerEventHandler('click', null);
 
+    expect(router.navigate).toHaveBeenCalledWith(['/owners', 1]);
+  });
+
+  it('opens the MatDatepicker, selects a birth date, submits formatted value, and navigates to the owner', async () => {
+    const expectedDate = moment().date(15);
+    const saved = {id: 8, name: 'Bella'} as Pet;
+    petService.addPet.and.returnValue(of(saved));
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const nameInput: HTMLInputElement = fixture.nativeElement.querySelector('#name');
+    nameInput.value = 'Bella';
+    nameInput.dispatchEvent(new Event('input'));
+
+    const typeSelect: HTMLSelectElement = fixture.nativeElement.querySelector('#type');
+    typeSelect.value = typeSelect.options[1].value;
+    typeSelect.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    await selectMatDatepickerDay(fixture, 15);
+
+    const birthDateInput: HTMLInputElement = fixture.nativeElement.querySelector('input[name="birthDate"]');
+    expect(birthDateInput.value).toBe(expectedDate.format('YYYY/MM/DD'));
+
+    const ngForm = fixture.debugElement.query(By.directive(NgForm)).injector.get(NgForm);
+    expect(moment(ngForm.value.birthDate).format('YYYY-MM-DD')).toBe(expectedDate.format('YYYY-MM-DD'));
+
+    const submitButton: HTMLButtonElement = fixture.nativeElement.querySelector('button[type="submit"]');
+    expect(submitButton.disabled).toBeFalse();
+    submitButton.click();
+
+    expect(petService.addPet).toHaveBeenCalledOnceWith(jasmine.objectContaining({
+      id: null,
+      name: 'Bella',
+      birthDate: expectedDate.format('YYYY-MM-DD'),
+      type: petTypes[1],
+      owner,
+    }));
     expect(router.navigate).toHaveBeenCalledWith(['/owners', 1]);
   });
 });

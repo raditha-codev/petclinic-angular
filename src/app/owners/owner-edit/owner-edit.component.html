@@ -19,9 +19,11 @@
   <div class="container-fluid">
     <div class="container xd-container">
       <h2>Edit Owner</h2>
-      <div *ngIf="errorMessage" class="alert alert-danger">
+      @if (errorMessage) {
+      <div class="alert alert-danger">
         {{ errorMessage }}
       </div>
+      }
       <form
         (ngSubmit)="onSubmit(ownerForm.value)"
         #ownerForm="ngForm"
@@ -62,26 +64,10 @@
               [class.glyphicon-remove]="!firstName.valid"
               aria-hidden="true"
             ></span>
-            <span
-              class="help-block"
-              *ngIf="firstName.dirty && firstName.hasError('required')"
-              >First name is required</span
-            >
-            <span
-              class="help-block"
-              *ngIf="firstName.dirty && firstName.hasError('minlength')"
-              >First name must be at least 1 characters long</span
-            >
-            <span
-            class="help-block"
-            *ngIf="firstName.dirty && firstName.hasError('maxlength')"
-            >First name may be at most 30 characters long</span
-          >
-          <span
-          class="help-block"
-          *ngIf="firstName.dirty && firstName.hasError('pattern')"
-          >First name must consist of letters only</span
-        >
+            @if (firstName.dirty && firstName.hasError('required')) { <span class="help-block">First name is required</span> }
+            @if (firstName.dirty && firstName.hasError('minlength')) { <span class="help-block">First name must be at least 1 characters long</span> }
+            @if (firstName.dirty && firstName.hasError('maxlength')) { <span class="help-block">First name may be at most 30 characters long</span> }
+            @if (firstName.dirty && firstName.hasError('pattern')) { <span class="help-block">First name must consist of letters only</span> }
           </div>
         </div>
         <div
@@ -109,26 +95,10 @@
               [class.glyphicon-remove]="!lastName.valid"
               aria-hidden="true"
             ></span>
-            <span
-              class="help-block"
-              *ngIf="lastName.dirty && lastName.hasError('required')"
-              >Last name is required</span
-            >
-            <span
-              class="help-block"
-              *ngIf="lastName.dirty && lastName.hasError('minlength')"
-              >Last name must be at least 1 characters long</span
-            >
-            <span
-            class="help-block"
-            *ngIf="lastName.dirty && lastName.hasError('maxlength')"
-            >Last name may be at most 30 characters long</span
-          >
-          <span
-          class="help-block"
-          *ngIf="lastName.dirty && lastName.hasError('pattern')"
-          >Last name must consist of letters only</span
-        >
+            @if (lastName.dirty && lastName.hasError('required')) { <span class="help-block">Last name is required</span> }
+            @if (lastName.dirty && lastName.hasError('minlength')) { <span class="help-block">Last name must be at least 1 characters long</span> }
+            @if (lastName.dirty && lastName.hasError('maxlength')) { <span class="help-block">Last name may be at most 30 characters long</span> }
+            @if (lastName.dirty && lastName.hasError('pattern')) { <span class="help-block">Last name must consist of letters only</span> }
           </div>
         </div>
         <div
@@ -154,16 +124,8 @@
               [class.glyphicon-remove]="!address.valid"
               aria-hidden="true"
             ></span>
-            <span
-              class="help-block"
-              *ngIf="address.dirty && address.hasError('required')"
-              >Address is required</span
-            >
-            <span
-            class="help-block"
-            *ngIf="address.dirty && address.hasError('maxlength')"
-            >Address may be at most 255 characters long</span
-          >
+            @if (address.dirty && address.hasError('required')) { <span class="help-block">Address is required</span> }
+            @if (address.dirty && address.hasError('maxlength')) { <span class="help-block">Address may be at most 255 characters long</span> }
           </div>
         </div>
         <div
@@ -189,16 +151,8 @@
               [class.glyphicon-remove]="!city.valid"
               aria-hidden="true"
             ></span>
-            <span
-              class="help-block"
-              *ngIf="city.dirty && city.hasError('required')"
-              >City is required</span
-            >
-            <span
-            class="help-block"
-            *ngIf="city.dirty && city.hasError('maxlength')"
-            >City may be at most 80 characters long</span
-          >
+            @if (city.dirty && city.hasError('required')) { <span class="help-block">City is required</span> }
+            @if (city.dirty && city.hasError('maxlength')) { <span class="help-block">City may be at most 80 characters long</span> }
           </div>
         </div>
         <div
@@ -226,26 +180,10 @@
               [class.glyphicon-remove]="!telephone.valid"
               aria-hidden="true"
             ></span>
-            <span
-              class="help-block"
-              *ngIf="telephone.dirty && telephone.hasError('required')"
-              >Phone number is required</span
-            >
-            <span
-            class="help-block"
-            *ngIf="telephone.dirty && telephone.hasError('minlength')"
-            >Phone number must be at least one digit long</span
-          >
-            <span
-              class="help-block"
-              *ngIf="telephone.dirty && telephone.hasError('maxlength')"
-              >Phone number cannot be more than 20 digits long</span
-            >
-            <span
-              class="help-block"
-              *ngIf="telephone.dirty && telephone.hasError('pattern')"
-              >Phone number only accept digits</span
-            >
+            @if (telephone.dirty && telephone.hasError('required')) { <span class="help-block">Phone number is required</span> }
+            @if (telephone.dirty && telephone.hasError('minlength')) { <span class="help-block">Phone number must be at least one digit long</span> }
+            @if (telephone.dirty && telephone.hasError('maxlength')) { <span class="help-block">Phone number cannot be more than 20 digits long</span> }
+            @if (telephone.dirty && telephone.hasError('pattern')) { <span class="help-block">Phone number only accept digits</span> }
           </div>
         </div>
   

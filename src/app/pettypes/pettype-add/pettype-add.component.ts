@@ -2,13 +2,12 @@ import { Component, EventEmitter, OnInit, Output, inject } from '@angular/core';
 import {PetType} from '../pettype';
 import {PetTypeService} from '../pettype.service';
 import { FormsModule } from '@angular/forms';
-import { NgIf } from '@angular/common';
 
 @Component({
   selector: 'app-pettype-add',
   templateUrl: './pettype-add.component.html',
   styleUrls: ['./pettype-add.component.css'],
-  imports: [FormsModule, NgIf]
+  imports: [FormsModule]
 })
 export class PettypeAddComponent implements OnInit {
   private pettypeService = inject(PetTypeService);

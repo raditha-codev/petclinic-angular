@@ -22,12 +22,17 @@
 
 import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
 import {CUSTOM_ELEMENTS_SCHEMA} from '@angular/core';
-import {FormsModule} from '@angular/forms';
+import {FormsModule, NgForm} from '@angular/forms';
+import {By} from '@angular/platform-browser';
+import {provideAnimationsAsync} from '@angular/platform-browser/animations/async';
 import {ActivatedRoute, Router} from '@angular/router';
-import {MatMomentDateModule} from '@angular/material-moment-adapter';
+import {provideMomentDateAdapter} from '@angular/material-moment-adapter';
 import {MatDatepickerModule} from '@angular/material/datepicker';
+import * as moment from 'moment';
 import {of, throwError} from 'rxjs';
 
+import {MY_DATE_FORMATS} from '../../app.config';
+import {selectMatDatepickerDay} from '../../testing/datepicker-test-helper';
 import {VisitAddComponent} from './visit-add.component';
 import {VisitService} from '../visit.service';
 import {Visit} from '../visit';
@@ -77,8 +82,10 @@ describe('VisitAddComponent', () => {
 
     TestBed.configureTestingModule({
       schemas: [CUSTOM_ELEMENTS_SCHEMA],
-      imports: [FormsModule, MatDatepickerModule, MatMomentDateModule, VisitAddComponent],
+      imports: [FormsModule, MatDatepickerModule, VisitAddComponent],
       providers: [
+        provideAnimationsAsync('noop'),
+        provideMomentDateAdapter(MY_DATE_FORMATS),
         {provide: VisitService, useValue: visitService},
         {provide: PetService, useValue: petService},
         {provide: OwnerService, useValue: ownerService},
@@ -154,6 +161,41 @@ describe('VisitAddComponent', () => {
       description: 'checkup',
       pet: testPet,
     }));
+    expect(router.navigate).toHaveBeenCalledWith(['/owners', 6]);
+  });
+
+  it('opens the MatDatepicker, selects a date, submits formatted value, and navigates to the owner', async () => {
+    const expectedDate = moment().date(15);
+    visitService.addVisit.and.returnValue(of({id: 10} as Visit));
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    await selectMatDatepickerDay(fixture, 15);
+
+    const dateInput: HTMLInputElement = fixture.nativeElement.querySelector('input[name="date"]');
+    expect(dateInput.value).toBe(expectedDate.format('YYYY/MM/DD'));
+
+    const ngForm = fixture.debugElement.query(By.directive(NgForm)).injector.get(NgForm);
+    expect(moment(ngForm.value.date).format('YYYY-MM-DD')).toBe(expectedDate.format('YYYY-MM-DD'));
+
+    const descriptionInput: HTMLInputElement = fixture.nativeElement.querySelector('#description');
+    descriptionInput.value = 'annual checkup';
+    descriptionInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const submitButton: HTMLButtonElement = fixture.nativeElement.querySelector('button[type="submit"]');
+    expect(submitButton.disabled).toBeFalse();
+    submitButton.click();
+
+    expect(visitService.addVisit).toHaveBeenCalledOnceWith(jasmine.objectContaining({
+      id: null,
+      date: expectedDate.format('YYYY-MM-DD'),
+      description: 'annual checkup',
+      pet: testPet,
+    }));
+    expect(router.navigate).toHaveBeenCalledWith(['/owners', 6]);
   });
 
   it('onSubmit sets errorMessage and does not navigate when addVisit fails', () => {
