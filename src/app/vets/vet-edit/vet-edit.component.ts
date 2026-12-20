@@ -21,33 +21,19 @@
  */
 
 import { Component, OnInit, inject } from '@angular/core';
-import { Vet } from '../vet';
-import { VetService } from '../vet.service';
-import { ActivatedRoute, Router } from '@angular/router';
-import { SpecialtyService } from '../../specialties/specialty.service';
-import { Specialty } from '../../specialties/specialty';
-import {
-  FormBuilder,
-  FormGroup,
-  FormControl,
-  Validators,
-  FormsModule,
-  ReactiveFormsModule,
-} from '@angular/forms';
-
+import {Vet} from '../vet';
+import {VetService} from '../vet.service';
+import {ActivatedRoute, Router} from '@angular/router';
+import {SpecialtyService} from '../../specialties/specialty.service';
+import {Specialty} from '../../specialties/specialty';
+import { FormBuilder, FormGroup, FormControl, Validators, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { MatFormField, MatSelect, MatOption } from '@angular/material/select';
 
 @Component({
   selector: 'app-vet-edit',
   templateUrl: './vet-edit.component.html',
   styleUrls: ['./vet-edit.component.css'],
-  imports: [
-    FormsModule,
-    ReactiveFormsModule,
-    MatFormField,
-    MatSelect,
-    MatOption,
-  ],
+  imports: [FormsModule, ReactiveFormsModule, MatFormField, MatSelect, MatOption]
 })
 export class VetEditComponent implements OnInit {
   private formBuilder = inject(FormBuilder);
@@ -72,21 +58,15 @@ export class VetEditComponent implements OnInit {
   }
 
   buildForm() {
-    this.idCtrl = new FormControl(null);
-    this.firstNameCtrl = new FormControl('', [
-      Validators.required,
-      Validators.minLength(2),
-    ]);
-    this.lastNameCtrl = new FormControl('', [
-      Validators.required,
-      Validators.minLength(2),
-    ]);
+this.idCtrl = new FormControl(null);
+    this.firstNameCtrl = new FormControl('', [Validators.required, Validators.minLength(2)]);
+    this.lastNameCtrl = new FormControl('', [Validators.required, Validators.minLength(2)]);
     this.specialtiesCtrl = new FormControl(null);
     this.vetEditForm = this.formBuilder.group({
       id: this.idCtrl,
       firstName: this.firstNameCtrl,
       lastName: this.lastNameCtrl,
-      specialties: this.specialtiesCtrl,
+      specialties: this.specialtiesCtrl
     });
   }
 
@@ -111,15 +91,16 @@ export class VetEditComponent implements OnInit {
 
   onSubmit(vet: Vet) {
     this.vetService.updateVet(vet.id.toString(), vet).subscribe(
-      (res) => {
+      res => {
         console.log('update success');
         this.gotoVetList();
       },
-      (error) => (this.errorMessage = error as any),
-    );
+      error => this.errorMessage = error as any);
+
   }
 
   gotoVetList() {
     this.router.navigate(['/vets']);
   }
+
 }

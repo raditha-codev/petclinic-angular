@@ -1,13 +1,13 @@
 import { Component, EventEmitter, OnInit, Output, inject } from '@angular/core';
-import { PetType } from '../pettype';
-import { PetTypeService } from '../pettype.service';
+import {PetType} from '../pettype';
+import {PetTypeService} from '../pettype.service';
 import { FormsModule } from '@angular/forms';
 
 @Component({
   selector: 'app-pettype-add',
   templateUrl: './pettype-add.component.html',
   styleUrls: ['./pettype-add.component.css'],
-  imports: [FormsModule],
+  imports: [FormsModule]
 })
 export class PettypeAddComponent implements OnInit {
   private pettypeService = inject(PetTypeService);
@@ -20,16 +20,18 @@ export class PettypeAddComponent implements OnInit {
     this.pettype = {} as PetType;
   }
 
-  ngOnInit() {}
+  ngOnInit() {
+  }
 
   onSubmit(pettype: PetType) {
     pettype.id = null;
     this.pettypeService.addPetType(pettype).subscribe(
-      (newPettype) => {
+      newPettype => {
         this.pettype = newPettype;
         this.newPetType.emit(this.pettype);
       },
-      (error) => (this.errorMessage = error as any),
+      error => this.errorMessage = error as any
     );
   }
+
 }

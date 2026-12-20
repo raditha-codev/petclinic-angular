@@ -16,39 +16,30 @@
  *
  */
 
+
 /**
  * @author Vitaliy Fedoriv
  */
 
 import { Component, Input, OnInit, inject } from '@angular/core';
-import { Pet } from '../pet';
-import { PetService } from '../pet.service';
-import { ActivatedRoute, Router } from '@angular/router';
-import { Owner } from '../../owners/owner';
-import { PetType } from '../../pettypes/pettype';
-import { PetTypeService } from '../../pettypes/pettype.service';
+import {Pet} from '../pet';
+import {PetService} from '../pet.service';
+import {ActivatedRoute, Router} from '@angular/router';
+import {Owner} from '../../owners/owner';
+import {PetType} from '../../pettypes/pettype';
+import {PetTypeService} from '../../pettypes/pettype.service';
 
 import * as moment from 'moment';
-import { OwnerService } from '../../owners/owner.service';
+import {OwnerService} from '../../owners/owner.service';
 import { FormsModule } from '@angular/forms';
 import { DatePipe } from '@angular/common';
-import {
-  MatDatepickerInput,
-  MatDatepickerToggle,
-  MatDatepicker,
-} from '@angular/material/datepicker';
+import { MatDatepickerInput, MatDatepickerToggle, MatDatepicker } from '@angular/material/datepicker';
 
 @Component({
   selector: 'app-pet-edit',
   templateUrl: './pet-edit.component.html',
   styleUrls: ['./pet-edit.component.css'],
-  imports: [
-    FormsModule,
-    MatDatepickerInput,
-    MatDatepickerToggle,
-    MatDatepicker,
-    DatePipe,
-  ],
+  imports: [FormsModule, MatDatepickerInput, MatDatepickerToggle, MatDatepicker, DatePipe]
 })
 export class PetEditComponent implements OnInit {
   private petService = inject(PetService);
@@ -71,22 +62,23 @@ export class PetEditComponent implements OnInit {
   }
 
   ngOnInit() {
+
     this.petTypeService.getPetTypes().subscribe(
-      (pettypes) => (this.petTypes = pettypes),
-      (error) => (this.errorMessage = error as any),
-    );
+      pettypes => this.petTypes = pettypes,
+      error => this.errorMessage = error as any);
 
     const petId = this.route.snapshot.params.id;
     this.petService.getPetById(petId).subscribe(
-      (pet) => {
+      pet => {
         this.pet = pet;
-        this.ownerService.getOwnerById(pet.ownerId).subscribe((response) => {
-          this.currentOwner = response;
-        });
+        this.ownerService.getOwnerById(pet.ownerId).subscribe(
+          response => {
+            this.currentOwner = response;
+          });
         this.currentType = this.pet.type;
       },
-      (error) => (this.errorMessage = error as any),
-    );
+      error => this.errorMessage = error as any);
+
   }
 
   onSubmit(pet: Pet) {
@@ -96,12 +88,13 @@ export class PetEditComponent implements OnInit {
     pet.birthDate = moment(pet.birthDate).format('YYYY-MM-DD');
 
     this.petService.updatePet(pet.id.toString(), pet).subscribe(
-      (res) => this.gotoOwnerDetail(this.currentOwner),
-      (error) => (this.errorMessage = error as any),
+      res => this.gotoOwnerDetail(this.currentOwner),
+      error => this.errorMessage = error as any
     );
   }
 
   gotoOwnerDetail(owner: Owner) {
     this.router.navigate(['/owners', owner.id]);
   }
+
 }

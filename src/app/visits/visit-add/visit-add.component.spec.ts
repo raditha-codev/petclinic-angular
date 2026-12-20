@@ -32,6 +32,7 @@ import * as moment from 'moment';
 import {of, throwError} from 'rxjs';
 
 import {MY_DATE_FORMATS} from '../../app.config';
+import {selectMatDatepickerDay} from '../../testing/datepicker-test-helper';
 import {VisitAddComponent} from './visit-add.component';
 import {VisitService} from '../visit.service';
 import {Visit} from '../visit';
@@ -169,18 +170,7 @@ describe('VisitAddComponent', () => {
     fixture.detectChanges();
     await fixture.whenStable();
 
-    const toggleButton: HTMLButtonElement = fixture.nativeElement.querySelector('mat-datepicker-toggle button');
-    toggleButton.click();
-    fixture.detectChanges();
-    await fixture.whenStable();
-
-    const dayCells = Array.from(document.querySelectorAll<HTMLButtonElement>('.mat-calendar-body-cell'));
-    const day15Cell = dayCells.find((cell) => cell.textContent?.trim() === '15');
-    expect(day15Cell).toBeTruthy();
-    day15Cell.click();
-    fixture.detectChanges();
-    await fixture.whenStable();
-    fixture.detectChanges();
+    await selectMatDatepickerDay(fixture, 15);
 
     const dateInput: HTMLInputElement = fixture.nativeElement.querySelector('input[name="date"]');
     expect(dateInput.value).toBe(expectedDate.format('YYYY/MM/DD'));

@@ -16,22 +16,22 @@
  *
  */
 
+
 /**
  * @author Vitaliy Fedoriv
  */
 
 import { Component, Input, OnInit, inject } from '@angular/core';
-import { Router } from '@angular/router';
-import { PetService } from '../pet.service';
-import { Pet } from '../pet';
-
+import {Router} from '@angular/router';
+import {PetService} from '../pet.service';
+import {Pet} from '../pet';
 import { VisitListComponent } from '../../visits/visit-list/visit-list.component';
 
 @Component({
   selector: 'app-pet-list',
   templateUrl: './pet-list.component.html',
   styleUrls: ['./pet-list.component.css'],
-  imports: [VisitListComponent],
+  imports: [VisitListComponent]
 })
 export class PetListComponent implements OnInit {
   private router = inject(Router);
@@ -46,7 +46,8 @@ export class PetListComponent implements OnInit {
     this.pet = {} as Pet;
   }
 
-  ngOnInit() {}
+  ngOnInit() {
+  }
 
   editPet(pet: Pet) {
     this.router.navigate(['/pets', pet.id, 'edit']);
@@ -54,15 +55,15 @@ export class PetListComponent implements OnInit {
 
   deletePet(pet: Pet) {
     this.petService.deletePet(pet.id.toString()).subscribe(
-      (response) => {
+      response => {
         this.deleteSuccess = true;
         this.pet = {} as Pet;
       },
-      (error) => (this.errorMessage = error as any),
-    );
+      error => this.errorMessage = error as any);
   }
 
   addVisit(pet: Pet) {
     this.router.navigate(['/pets', pet.id, 'visits', 'add']);
   }
+
 }

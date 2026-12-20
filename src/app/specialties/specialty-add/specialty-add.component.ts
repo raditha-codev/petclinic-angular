@@ -32,7 +32,7 @@ import { SpecialtyService } from '../specialty.service';
   selector: 'app-specialty-add',
   templateUrl: './specialty-add.component.html',
   styleUrls: ['./specialty-add.component.css'],
-  imports: [FormsModule],
+  imports: [FormsModule]
 })
 export class SpecialtyAddComponent implements OnInit {
   private specialtyService = inject(SpecialtyService);
@@ -56,7 +56,7 @@ export class SpecialtyAddComponent implements OnInit {
         this.addedSuccess = true;
         this.newSpeciality.emit(this.speciality);
       },
-      (error) => (this.errorMessage = error as any),
+      (error) => (this.errorMessage = error as any)
     );
   }
 }

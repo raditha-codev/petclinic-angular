@@ -21,15 +21,15 @@
  */
 
 import { Component, Input, OnInit, inject } from '@angular/core';
-import { Visit } from '../visit';
-import { VisitService } from '../visit.service';
-import { Router } from '@angular/router';
+import {Visit} from '../visit';
+import {VisitService} from '../visit.service';
+import {Router} from '@angular/router';
 
 @Component({
   selector: 'app-visit-list',
   templateUrl: './visit-list.component.html',
   styleUrls: ['./visit-list.component.css'],
-  imports: [],
+  imports: []
 })
 export class VisitListComponent implements OnInit {
   private router = inject(Router);
@@ -44,7 +44,8 @@ export class VisitListComponent implements OnInit {
     this.visits = [];
   }
 
-  ngOnInit() {}
+  ngOnInit() {
+  }
 
   editVisit(visit: Visit) {
     this.router.navigate(['/visits', visit.id, 'edit']);
@@ -52,15 +53,15 @@ export class VisitListComponent implements OnInit {
 
   deleteVisit(visit: Visit) {
     this.visitService.deleteVisit(visit.id.toString()).subscribe(
-      (response) => {
+      response => {
         this.responseStatus = response;
         console.log('delete success');
-        this.visits.splice(this.visits.indexOf(visit), 1);
+        this.visits.splice(this.visits.indexOf(visit), 1 );
         if (this.visits.length === 0) {
-          this.noVisits = true;
-        }
+            this.noVisits = true;
+          }
       },
-      (error) => (this.errorMessage = error as any),
-    );
+      error => this.errorMessage = error as any);
   }
+
 }

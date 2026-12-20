@@ -21,16 +21,16 @@
  */
 
 import { Component, OnInit, inject } from '@angular/core';
-import { PetType } from '../pettype';
-import { PetTypeService } from '../pettype.service';
-import { ActivatedRoute, Router } from '@angular/router';
+import {PetType} from '../pettype';
+import {PetTypeService} from '../pettype.service';
+import {ActivatedRoute, Router} from '@angular/router';
 import { FormsModule } from '@angular/forms';
 
 @Component({
   selector: 'app-pettype-edit',
   templateUrl: './pettype-edit.component.html',
   styleUrls: ['./pettype-edit.component.css'],
-  imports: [FormsModule],
+  imports: [FormsModule]
 })
 export class PettypeEditComponent implements OnInit {
   private pettypeService = inject(PetTypeService);
@@ -47,22 +47,22 @@ export class PettypeEditComponent implements OnInit {
   ngOnInit() {
     const pettypeId = this.route.snapshot.params.id;
     this.pettypeService.getPetTypeById(pettypeId).subscribe(
-      (pettype) => (this.pettype = pettype),
-      (error) => (this.errorMessage = error as any),
-    );
+      pettype => this.pettype = pettype,
+      error => this.errorMessage = error as any);
   }
 
   onSubmit(pettype: PetType) {
     this.pettypeService.updatePetType(pettype.id.toString(), pettype).subscribe(
-      (res) => {
+      res => {
         console.log('update success');
         this.onBack();
       },
-      (error) => (this.errorMessage = error as any),
-    );
+      error => this.errorMessage = error as any);
+
   }
 
   onBack() {
     this.router.navigate(['/pettypes']);
   }
+
 }
