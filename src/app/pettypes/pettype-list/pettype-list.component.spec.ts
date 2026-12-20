@@ -1,4 +1,4 @@
-import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
+import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {CUSTOM_ELEMENTS_SCHEMA} from '@angular/core';
 import {FormsModule} from '@angular/forms';
 import {Router} from '@angular/router';
@@ -12,14 +12,14 @@ import {PetType} from '../pettype';
 describe('PettypeListComponent', () => {
   let component: PettypeListComponent;
   let fixture: ComponentFixture<PettypeListComponent>;
-  let pettypeService: jasmine.SpyObj<PetTypeService>;
-  let router: jasmine.SpyObj<Router>;
+  let pettypeService: {getPetTypes: ReturnType<typeof vi.fn>; deletePetType: ReturnType<typeof vi.fn>};
+  let router: {navigate: ReturnType<typeof vi.fn>};
   let testPettypes: PetType[];
 
-  beforeEach(waitForAsync(() => {
-    pettypeService = jasmine.createSpyObj<PetTypeService>('PetTypeService', ['getPetTypes', 'deletePetType']);
-    router = jasmine.createSpyObj<Router>('Router', ['navigate']);
-    TestBed.configureTestingModule({
+  beforeEach(async () => {
+    pettypeService = {getPetTypes: vi.fn(), deletePetType: vi.fn()};
+    router = {navigate: vi.fn()};
+    await TestBed.configureTestingModule({
       schemas: [CUSTOM_ELEMENTS_SCHEMA],
       imports: [FormsModule, PettypeListComponent],
       providers: [
@@ -27,11 +27,11 @@ describe('PettypeListComponent', () => {
         {provide: Router, useValue: router},
       ],
     }).compileComponents();
-  }));
+  });
 
   beforeEach(() => {
     testPettypes = [{id: 1, name: 'cat'}, {id: 2, name: 'dog'}];
-    pettypeService.getPetTypes.and.returnValue(of(testPettypes));
+    pettypeService.getPetTypes.mockReturnValue(of(testPettypes));
     fixture = TestBed.createComponent(PettypeListComponent);
     component = fixture.componentInstance;
   });
@@ -52,32 +52,32 @@ describe('PettypeListComponent', () => {
 
     expect(pettypeService.getPetTypes).toHaveBeenCalledTimes(1);
     expect(component.pettypes).toEqual(testPettypes);
-    expect(component.isPetTypesDataReceived).toBeTrue();
+    expect(component.isPetTypesDataReceived).toBe(true);
     expect(fixture.debugElement.queryAll(By.css('tbody tr')).length).toBe(2);
   });
 
   it('sets errorMessage and still marks data as received when loading fails', () => {
-    pettypeService.getPetTypes.and.returnValue(throwError(() => 'server down'));
+    pettypeService.getPetTypes.mockReturnValue(throwError(() => 'server down'));
 
     fixture.detectChanges();
 
     expect(component.errorMessage).toBe('server down');
-    expect(component.isPetTypesDataReceived).toBeTrue();
+    expect(component.isPetTypesDataReceived).toBe(true);
   });
 
   it('Delete button removes the pet type from the list', () => {
-    pettypeService.deletePetType.and.returnValue(of(null));
+    pettypeService.deletePetType.mockReturnValue(of(null));
     fixture.detectChanges();
 
     clickButton('Delete', 0);
 
-    expect(pettypeService.deletePetType).toHaveBeenCalledOnceWith('1');
+    expect(pettypeService.deletePetType).toHaveBeenCalledExactlyOnceWith('1');
     expect(component.responseStatus).toBeNull();
     expect(component.pettypes).toEqual([{id: 2, name: 'dog'}]);
   });
 
   it('keeps the list and sets errorMessage when deletion fails', () => {
-    pettypeService.deletePetType.and.returnValue(throwError(() => 'in use'));
+    pettypeService.deletePetType.mockReturnValue(throwError(() => 'in use'));
     fixture.detectChanges();
 
     component.deletePettype(testPettypes[0]);
@@ -89,12 +89,12 @@ describe('PettypeListComponent', () => {
   it('onNewPettype appends the new type and hides the add form', () => {
     fixture.detectChanges();
     component.showAddPettypeComponent();
-    expect(component.isInsert).toBeTrue();
+    expect(component.isInsert).toBe(true);
 
     component.onNewPettype({id: 3, name: 'bird'});
 
     expect(component.pettypes.map((p) => p.name)).toEqual(['cat', 'dog', 'bird']);
-    expect(component.isInsert).toBeFalse();
+    expect(component.isInsert).toBe(false);
   });
 
   it('Edit button navigates to the pet type edit page', () => {

@@ -20,7 +20,7 @@
  * @author Vitaliy Fedoriv
  */
 
-import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
+import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {CUSTOM_ELEMENTS_SCHEMA} from '@angular/core';
 import {ReactiveFormsModule} from '@angular/forms';
 import {ActivatedRoute, Router} from '@angular/router';
@@ -37,16 +37,16 @@ import {Specialty} from '../../specialties/specialty';
 describe('VetEditComponent', () => {
   let component: VetEditComponent;
   let fixture: ComponentFixture<VetEditComponent>;
-  let vetService: jasmine.SpyObj<VetService>;
-  let router: jasmine.SpyObj<Router>;
+  let vetService: {updateVet: ReturnType<typeof vi.fn>};
+  let router: {navigate: ReturnType<typeof vi.fn>};
   let vet: Vet;
   const specs: Specialty[] = [{id: 1, name: 'radiology'}, {id: 2, name: 'surgery'}];
 
-  beforeEach(waitForAsync(() => {
+  beforeEach(async () => {
     vet = {id: 3, firstName: 'Linda', lastName: 'Douglas', specialties: [{id: 2, name: 'surgery'}]};
-    vetService = jasmine.createSpyObj<VetService>('VetService', ['updateVet']);
-    router = jasmine.createSpyObj<Router>('Router', ['navigate']);
-    TestBed.configureTestingModule({
+    vetService = {updateVet: vi.fn()};
+    router = {navigate: vi.fn()};
+    await TestBed.configureTestingModule({
       schemas: [CUSTOM_ELEMENTS_SCHEMA],
       imports: [ReactiveFormsModule, MatSelectModule, NoopAnimationsModule, VetEditComponent],
       providers: [
@@ -56,12 +56,12 @@ describe('VetEditComponent', () => {
         {provide: ActivatedRoute, useValue: {snapshot: {data: {specs, vet}}}},
       ],
     }).compileComponents();
-  }));
+  });
 
   beforeEach(() => {
     fixture = TestBed.createComponent(VetEditComponent);
     component = fixture.componentInstance;
-    spyOn(console, 'log');
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
     fixture.detectChanges();
   });
 
@@ -77,33 +77,33 @@ describe('VetEditComponent', () => {
       lastName: 'Douglas',
       specialties: [{id: 2, name: 'surgery'}],
     });
-    expect(component.vetEditForm.valid).toBeTrue();
+    expect(component.vetEditForm.valid).toBe(true);
   });
 
   it('marks the form invalid when the first name is too short', () => {
     component.firstNameCtrl.setValue('L');
 
-    expect(component.firstNameCtrl.hasError('minlength')).toBeTrue();
-    expect(component.vetEditForm.valid).toBeFalse();
+    expect(component.firstNameCtrl.hasError('minlength')).toBe(true);
+    expect(component.vetEditForm.valid).toBe(false);
   });
 
   it('compareSpecFn compares specialties by id', () => {
-    expect(component.compareSpecFn({id: 1, name: 'a'}, {id: 1, name: 'b'})).toBeTrue();
-    expect(component.compareSpecFn({id: 1, name: 'a'}, {id: 2, name: 'a'})).toBeFalse();
-    expect(component.compareSpecFn(null, null)).toBeTrue();
+    expect(component.compareSpecFn({id: 1, name: 'a'}, {id: 1, name: 'b'})).toBe(true);
+    expect(component.compareSpecFn({id: 1, name: 'a'}, {id: 2, name: 'a'})).toBe(false);
+    expect(component.compareSpecFn(null, null)).toBe(true);
   });
 
   it('onSubmit updates the vet and navigates to the vet list', () => {
-    vetService.updateVet.and.returnValue(of(vet));
+    vetService.updateVet.mockReturnValue(of(vet));
 
     component.onSubmit(component.vetEditForm.value);
 
-    expect(vetService.updateVet).toHaveBeenCalledOnceWith('3', jasmine.objectContaining({firstName: 'Linda'}));
+    expect(vetService.updateVet).toHaveBeenCalledExactlyOnceWith('3', expect.objectContaining({firstName: 'Linda'}));
     expect(router.navigate).toHaveBeenCalledWith(['/vets']);
   });
 
   it('onSubmit sets errorMessage and does not navigate when the update fails', () => {
-    vetService.updateVet.and.returnValue(throwError(() => 'update failed'));
+    vetService.updateVet.mockReturnValue(throwError(() => 'update failed'));
 
     component.onSubmit(vet);
 

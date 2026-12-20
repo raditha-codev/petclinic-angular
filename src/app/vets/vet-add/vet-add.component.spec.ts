@@ -20,7 +20,7 @@
  * @author Vitaliy Fedoriv
  */
 
-import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
+import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {CUSTOM_ELEMENTS_SCHEMA} from '@angular/core';
 import {FormsModule} from '@angular/forms';
 import {Router} from '@angular/router';
@@ -35,17 +35,17 @@ import {Specialty} from '../../specialties/specialty';
 describe('VetAddComponent', () => {
   let component: VetAddComponent;
   let fixture: ComponentFixture<VetAddComponent>;
-  let vetService: jasmine.SpyObj<VetService>;
-  let specialtyService: jasmine.SpyObj<SpecialtyService>;
-  let router: jasmine.SpyObj<Router>;
+  let vetService: {addVet: ReturnType<typeof vi.fn>};
+  let specialtyService: {getSpecialties: ReturnType<typeof vi.fn>};
+  let router: {navigate: ReturnType<typeof vi.fn>};
   const specialties: Specialty[] = [{id: 1, name: 'radiology'}, {id: 2, name: 'surgery'}];
 
-  beforeEach(waitForAsync(() => {
-    vetService = jasmine.createSpyObj<VetService>('VetService', ['addVet']);
-    specialtyService = jasmine.createSpyObj<SpecialtyService>('SpecialtyService', ['getSpecialties']);
-    specialtyService.getSpecialties.and.returnValue(of(specialties));
-    router = jasmine.createSpyObj<Router>('Router', ['navigate']);
-    TestBed.configureTestingModule({
+  beforeEach(async () => {
+    vetService = {addVet: vi.fn()};
+    specialtyService = {getSpecialties: vi.fn()};
+    specialtyService.getSpecialties.mockReturnValue(of(specialties));
+    router = {navigate: vi.fn()};
+    await TestBed.configureTestingModule({
       schemas: [CUSTOM_ELEMENTS_SCHEMA],
       imports: [FormsModule, VetAddComponent],
       providers: [
@@ -54,7 +54,7 @@ describe('VetAddComponent', () => {
         {provide: Router, useValue: router},
       ],
     }).compileComponents();
-  }));
+  });
 
   beforeEach(() => {
     fixture = TestBed.createComponent(VetAddComponent);
@@ -74,7 +74,7 @@ describe('VetAddComponent', () => {
   });
 
   it('sets errorMessage when loading specialties fails', () => {
-    specialtyService.getSpecialties.and.returnValue(throwError(() => 'server down'));
+    specialtyService.getSpecialties.mockReturnValue(throwError(() => 'server down'));
 
     fixture.detectChanges();
 
@@ -83,12 +83,12 @@ describe('VetAddComponent', () => {
 
   it('onSubmit adds the vet with the selected specialty and navigates to the vet list', () => {
     fixture.detectChanges();
-    vetService.addVet.and.returnValue(of({id: 7} as Vet));
+    vetService.addVet.mockReturnValue(of({id: 7} as Vet));
     component.selectedSpecialty = specialties[1];
 
     component.onSubmit({id: 99, firstName: 'Helen', lastName: 'Leary'} as Vet);
 
-    expect(vetService.addVet).toHaveBeenCalledOnceWith(
+    expect(vetService.addVet).toHaveBeenCalledExactlyOnceWith(
       {id: null, firstName: 'Helen', lastName: 'Leary', specialties: [specialties[1]]});
     expect(component.vet).toEqual({id: 7} as Vet);
     expect(router.navigate).toHaveBeenCalledWith(['/vets']);
@@ -96,16 +96,16 @@ describe('VetAddComponent', () => {
 
   it('onSubmit sends no specialties when none is selected', () => {
     fixture.detectChanges();
-    vetService.addVet.and.returnValue(of({id: 7} as Vet));
+    vetService.addVet.mockReturnValue(of({id: 7} as Vet));
 
     component.onSubmit({firstName: 'Helen', lastName: 'Leary'} as Vet);
 
-    expect(vetService.addVet).toHaveBeenCalledOnceWith(jasmine.objectContaining({specialties: []}));
+    expect(vetService.addVet).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({specialties: []}));
   });
 
   it('onSubmit sets errorMessage and does not navigate when addVet fails', () => {
     fixture.detectChanges();
-    vetService.addVet.and.returnValue(throwError(() => 'invalid vet'));
+    vetService.addVet.mockReturnValue(throwError(() => 'invalid vet'));
 
     component.onSubmit({firstName: 'Helen', lastName: 'Leary'} as Vet);
 

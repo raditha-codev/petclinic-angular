@@ -20,7 +20,7 @@
  * @author Vitaliy Fedoriv
  */
 
-import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
+import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {CUSTOM_ELEMENTS_SCHEMA} from '@angular/core';
 import {FormsModule, NgForm} from '@angular/forms';
 import {ActivatedRoute, Router} from '@angular/router';
@@ -28,7 +28,7 @@ import {By} from '@angular/platform-browser';
 import {provideAnimationsAsync} from '@angular/platform-browser/animations/async';
 import {provideMomentDateAdapter} from '@angular/material-moment-adapter';
 import {MatDatepickerModule} from '@angular/material/datepicker';
-import * as moment from 'moment';
+import moment from 'moment';
 import {of, throwError} from 'rxjs';
 
 import {MY_DATE_FORMATS} from '../../app.config';
@@ -47,10 +47,10 @@ const routeId = '1';
 describe('PetAddComponent', () => {
   let component: PetAddComponent;
   let fixture: ComponentFixture<PetAddComponent>;
-  let petService: jasmine.SpyObj<PetService>;
-  let ownerService: jasmine.SpyObj<OwnerService>;
-  let petTypeService: jasmine.SpyObj<PetTypeService>;
-  let router: jasmine.SpyObj<Router>;
+  let petService: {addPet: ReturnType<typeof vi.fn>};
+  let ownerService: {getOwnerById: ReturnType<typeof vi.fn>};
+  let petTypeService: {getPetTypes: ReturnType<typeof vi.fn>};
+  let router: {navigate: ReturnType<typeof vi.fn>};
 
   const owner: Owner = {
     id: 1,
@@ -63,15 +63,15 @@ describe('PetAddComponent', () => {
   };
   const petTypes: PetType[] = [{id: 1, name: 'cat'}, {id: 2, name: 'dog'}];
 
-  beforeEach(waitForAsync(() => {
-    petService = jasmine.createSpyObj<PetService>('PetService', ['addPet']);
-    ownerService = jasmine.createSpyObj<OwnerService>('OwnerService', ['getOwnerById']);
-    petTypeService = jasmine.createSpyObj<PetTypeService>('PetTypeService', ['getPetTypes']);
-    router = jasmine.createSpyObj<Router>('Router', ['navigate']);
-    ownerService.getOwnerById.and.returnValue(of(owner));
-    petTypeService.getPetTypes.and.returnValue(of(petTypes));
+  beforeEach(async () => {
+    petService = {addPet: vi.fn()};
+    ownerService = {getOwnerById: vi.fn()};
+    petTypeService = {getPetTypes: vi.fn()};
+    router = {navigate: vi.fn()};
+    ownerService.getOwnerById.mockReturnValue(of(owner));
+    petTypeService.getPetTypes.mockReturnValue(of(petTypes));
 
-    TestBed.configureTestingModule({
+    await TestBed.configureTestingModule({
       schemas: [CUSTOM_ELEMENTS_SCHEMA],
       imports: [FormsModule, MatDatepickerModule, PetAddComponent],
       providers: [
@@ -84,7 +84,7 @@ describe('PetAddComponent', () => {
         {provide: ActivatedRoute, useValue: {snapshot: {params: {id: routeId}}}},
       ],
     }).compileComponents();
-  }));
+  });
 
   beforeEach(() => {
     fixture = TestBed.createComponent(PetAddComponent);
@@ -100,13 +100,13 @@ describe('PetAddComponent', () => {
     fixture.detectChanges();
 
     expect(petTypeService.getPetTypes).toHaveBeenCalledTimes(1);
-    expect(ownerService.getOwnerById).toHaveBeenCalledOnceWith(routeId as unknown as number);
+    expect(ownerService.getOwnerById).toHaveBeenCalledExactlyOnceWith(routeId as unknown as number);
     expect(component.petTypes).toEqual(petTypes);
     expect(component.currentOwner).toEqual(owner);
   });
 
   it('sets errorMessage when loading pet types fails', () => {
-    petTypeService.getPetTypes.and.returnValue(throwError(() => 'pet types unavailable'));
+    petTypeService.getPetTypes.mockReturnValue(throwError(() => 'pet types unavailable'));
 
     fixture.detectChanges();
 
@@ -114,7 +114,7 @@ describe('PetAddComponent', () => {
   });
 
   it('sets errorMessage when loading the owner fails', () => {
-    ownerService.getOwnerById.and.returnValue(throwError(() => 'owner not found'));
+    ownerService.getOwnerById.mockReturnValue(throwError(() => 'owner not found'));
 
     fixture.detectChanges();
 
@@ -124,30 +124,30 @@ describe('PetAddComponent', () => {
   it('onSubmit adds the pet for the current owner with a formatted birth date', () => {
     fixture.detectChanges();
     const saved = {id: 7, name: 'Leo'} as Pet;
-    petService.addPet.and.returnValue(of(saved));
+    petService.addPet.mockReturnValue(of(saved));
     const pet = {id: 99, name: 'Leo', birthDate: new Date(2020, 0, 15) as any, type: petTypes[0]} as Pet;
 
     component.onSubmit(pet);
 
-    expect(petService.addPet).toHaveBeenCalledOnceWith(jasmine.objectContaining({
+    expect(petService.addPet).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
       id: null,
       name: 'Leo',
       birthDate: '2020-01-15',
       owner,
     }));
     expect(component.pet).toEqual(saved);
-    expect(component.addedSuccess).toBeTrue();
+    expect(component.addedSuccess).toBe(true);
     expect(router.navigate).toHaveBeenCalledWith(['/owners', 1]);
   });
 
   it('onSubmit sets errorMessage and does not navigate when addPet fails', () => {
     fixture.detectChanges();
-    petService.addPet.and.returnValue(throwError(() => 'invalid pet'));
+    petService.addPet.mockReturnValue(throwError(() => 'invalid pet'));
 
     component.onSubmit({name: 'Leo', birthDate: '2020-01-15'} as Pet);
 
     expect(component.errorMessage).toBe('invalid pet');
-    expect(component.addedSuccess).toBeFalse();
+    expect(component.addedSuccess).toBe(false);
     expect(router.navigate).not.toHaveBeenCalled();
   });
 
@@ -164,7 +164,7 @@ describe('PetAddComponent', () => {
   it('opens the MatDatepicker, selects a birth date, submits formatted value, and navigates to the owner', async () => {
     const expectedDate = moment().date(15);
     const saved = {id: 8, name: 'Bella'} as Pet;
-    petService.addPet.and.returnValue(of(saved));
+    petService.addPet.mockReturnValue(of(saved));
     fixture.detectChanges();
     await fixture.whenStable();
 
@@ -187,10 +187,10 @@ describe('PetAddComponent', () => {
     expect(moment(ngForm.value.birthDate).format('YYYY-MM-DD')).toBe(expectedDate.format('YYYY-MM-DD'));
 
     const submitButton: HTMLButtonElement = fixture.nativeElement.querySelector('button[type="submit"]');
-    expect(submitButton.disabled).toBeFalse();
+    expect(submitButton.disabled).toBe(false);
     submitButton.click();
 
-    expect(petService.addPet).toHaveBeenCalledOnceWith(jasmine.objectContaining({
+    expect(petService.addPet).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
       id: null,
       name: 'Bella',
       birthDate: expectedDate.format('YYYY-MM-DD'),

@@ -20,7 +20,7 @@
  * @author Vitaliy Fedoriv
  */
 
-import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
+import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {CUSTOM_ELEMENTS_SCHEMA} from '@angular/core';
 import {FormsModule} from '@angular/forms';
 import {Router} from '@angular/router';
@@ -34,14 +34,14 @@ import {Specialty} from '../specialty';
 describe('SpecialtyListComponent', () => {
   let component: SpecialtyListComponent;
   let fixture: ComponentFixture<SpecialtyListComponent>;
-  let specialtyService: jasmine.SpyObj<SpecialtyService>;
-  let router: jasmine.SpyObj<Router>;
+  let specialtyService: {getSpecialties: ReturnType<typeof vi.fn>; deleteSpecialty: ReturnType<typeof vi.fn>};
+  let router: {navigate: ReturnType<typeof vi.fn>};
   let testSpecialties: Specialty[];
 
-  beforeEach(waitForAsync(() => {
-    specialtyService = jasmine.createSpyObj<SpecialtyService>('SpecialtyService', ['getSpecialties', 'deleteSpecialty']);
-    router = jasmine.createSpyObj<Router>('Router', ['navigate']);
-    TestBed.configureTestingModule({
+  beforeEach(async () => {
+    specialtyService = {getSpecialties: vi.fn(), deleteSpecialty: vi.fn()};
+    router = {navigate: vi.fn()};
+    await TestBed.configureTestingModule({
       schemas: [CUSTOM_ELEMENTS_SCHEMA],
       imports: [FormsModule, SpecialtyListComponent],
       providers: [
@@ -49,11 +49,11 @@ describe('SpecialtyListComponent', () => {
         {provide: Router, useValue: router},
       ],
     }).compileComponents();
-  }));
+  });
 
   beforeEach(() => {
     testSpecialties = [{id: 1, name: 'radiology'}, {id: 2, name: 'surgery'}];
-    specialtyService.getSpecialties.and.returnValue(of(testSpecialties));
+    specialtyService.getSpecialties.mockReturnValue(of(testSpecialties));
     fixture = TestBed.createComponent(SpecialtyListComponent);
     component = fixture.componentInstance;
   });
@@ -74,32 +74,32 @@ describe('SpecialtyListComponent', () => {
 
     expect(specialtyService.getSpecialties).toHaveBeenCalledTimes(1);
     expect(component.specialties).toEqual(testSpecialties);
-    expect(component.isSpecialitiesDataReceived).toBeTrue();
+    expect(component.isSpecialitiesDataReceived).toBe(true);
     expect(fixture.debugElement.queryAll(By.css('tbody tr')).length).toBe(2);
   });
 
   it('sets errorMessage and still marks data as received when loading fails', () => {
-    specialtyService.getSpecialties.and.returnValue(throwError(() => 'server down'));
+    specialtyService.getSpecialties.mockReturnValue(throwError(() => 'server down'));
 
     fixture.detectChanges();
 
     expect(component.errorMessage).toBe('server down');
-    expect(component.isSpecialitiesDataReceived).toBeTrue();
+    expect(component.isSpecialitiesDataReceived).toBe(true);
   });
 
   it('Delete button removes the specialty from the list', () => {
-    specialtyService.deleteSpecialty.and.returnValue(of(null));
+    specialtyService.deleteSpecialty.mockReturnValue(of(null));
     fixture.detectChanges();
 
     clickButton('Delete', 0);
 
-    expect(specialtyService.deleteSpecialty).toHaveBeenCalledOnceWith('1');
+    expect(specialtyService.deleteSpecialty).toHaveBeenCalledExactlyOnceWith('1');
     expect(component.responseStatus).toBeNull();
     expect(component.specialties).toEqual([{id: 2, name: 'surgery'}]);
   });
 
   it('keeps the list and sets errorMessage when deletion fails', () => {
-    specialtyService.deleteSpecialty.and.returnValue(throwError(() => 'in use'));
+    specialtyService.deleteSpecialty.mockReturnValue(throwError(() => 'in use'));
     fixture.detectChanges();
 
     component.deleteSpecialty(testSpecialties[0]);
@@ -111,12 +111,12 @@ describe('SpecialtyListComponent', () => {
   it('onNewSpecialty appends the new specialty and hides the add form', () => {
     fixture.detectChanges();
     component.showAddSpecialtyComponent();
-    expect(component.isInsert).toBeTrue();
+    expect(component.isInsert).toBe(true);
 
     component.onNewSpecialty({id: 3, name: 'dentistry'});
 
     expect(component.specialties.map((s) => s.name)).toEqual(['radiology', 'surgery', 'dentistry']);
-    expect(component.isInsert).toBeFalse();
+    expect(component.isInsert).toBe(false);
   });
 
   it('Edit button navigates to the specialty edit page', () => {

@@ -20,7 +20,7 @@
  * @author Vitaliy Fedoriv
  */
 
-import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
+import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {CUSTOM_ELEMENTS_SCHEMA} from '@angular/core';
 import {FormsModule} from '@angular/forms';
 import {provideRouter, Router} from '@angular/router';
@@ -34,7 +34,7 @@ import {Owner} from '../owner';
 describe('OwnerAddComponent', () => {
   let component: OwnerAddComponent;
   let fixture: ComponentFixture<OwnerAddComponent>;
-  let ownerService: jasmine.SpyObj<OwnerService>;
+  let ownerService: {addOwner: ReturnType<typeof vi.fn>};
   let router: Router;
 
   const savedOwner: Owner = {
@@ -47,20 +47,20 @@ describe('OwnerAddComponent', () => {
     pets: [],
   };
 
-  beforeEach(waitForAsync(() => {
-    ownerService = jasmine.createSpyObj<OwnerService>('OwnerService', ['addOwner']);
-    TestBed.configureTestingModule({
+  beforeEach(async () => {
+    ownerService = {addOwner: vi.fn()};
+    await TestBed.configureTestingModule({
       schemas: [CUSTOM_ELEMENTS_SCHEMA],
       imports: [FormsModule, OwnerAddComponent],
       providers: [provideRouter([]), {provide: OwnerService, useValue: ownerService}],
     }).compileComponents();
-  }));
+  });
 
   beforeEach(() => {
     fixture = TestBed.createComponent(OwnerAddComponent);
     component = fixture.componentInstance;
     router = TestBed.inject(Router);
-    spyOn(router, 'navigate');
+    vi.spyOn(router, 'navigate').mockResolvedValue(true);
     fixture.detectChanges();
   });
 
@@ -101,7 +101,7 @@ describe('OwnerAddComponent', () => {
   it('keeps the submit button disabled while the form is empty', async () => {
     await settle();
 
-    expect(submitButton().disabled).toBeTrue();
+    expect(submitButton().disabled).toBe(true);
   });
 
   it('keeps the submit button disabled when the telephone is not numeric', async () => {
@@ -110,19 +110,19 @@ describe('OwnerAddComponent', () => {
     setInput('#telephone', 'abc');
     await settle();
 
-    expect(submitButton().disabled).toBeTrue();
+    expect(submitButton().disabled).toBe(true);
   });
 
   it('submits the form to OwnerService.addOwner and navigates to the owners list', async () => {
-    ownerService.addOwner.and.returnValue(of(savedOwner));
+    ownerService.addOwner.mockReturnValue(of(savedOwner));
     await settle();
     fillValidForm();
     await settle();
-    expect(submitButton().disabled).toBeFalse();
+    expect(submitButton().disabled).toBe(false);
 
     submitButton().click();
 
-    expect(ownerService.addOwner).toHaveBeenCalledOnceWith(jasmine.objectContaining({
+    expect(ownerService.addOwner).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
       id: null,
       firstName: 'George',
       lastName: 'Franklin',
@@ -135,7 +135,7 @@ describe('OwnerAddComponent', () => {
   });
 
   it('sets errorMessage and stays on the page when addOwner fails', () => {
-    ownerService.addOwner.and.returnValue(throwError(() => 'server returned code 400'));
+    ownerService.addOwner.mockReturnValue(throwError(() => 'server returned code 400'));
 
     component.onSubmit({firstName: 'George'} as Owner);
 

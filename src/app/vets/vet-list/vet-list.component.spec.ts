@@ -20,7 +20,7 @@
  * @author Vitaliy Fedoriv
  */
 
-import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
+import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {CUSTOM_ELEMENTS_SCHEMA} from '@angular/core';
 import {FormsModule} from '@angular/forms';
 import {Router} from '@angular/router';
@@ -34,14 +34,14 @@ import {Vet} from '../vet';
 describe('VetListComponent', () => {
   let component: VetListComponent;
   let fixture: ComponentFixture<VetListComponent>;
-  let vetService: jasmine.SpyObj<VetService>;
-  let router: jasmine.SpyObj<Router>;
+  let vetService: {getVets: ReturnType<typeof vi.fn>; deleteVet: ReturnType<typeof vi.fn>};
+  let router: {navigate: ReturnType<typeof vi.fn>};
   let testVets: Vet[];
 
-  beforeEach(waitForAsync(() => {
-    vetService = jasmine.createSpyObj<VetService>('VetService', ['getVets', 'deleteVet']);
-    router = jasmine.createSpyObj<Router>('Router', ['navigate']);
-    TestBed.configureTestingModule({
+  beforeEach(async () => {
+    vetService = {getVets: vi.fn(), deleteVet: vi.fn()};
+    router = {navigate: vi.fn()};
+    await TestBed.configureTestingModule({
       schemas: [CUSTOM_ELEMENTS_SCHEMA],
       imports: [FormsModule, VetListComponent],
       providers: [
@@ -49,14 +49,14 @@ describe('VetListComponent', () => {
         {provide: Router, useValue: router},
       ],
     }).compileComponents();
-  }));
+  });
 
   beforeEach(() => {
     testVets = [
       {id: 1, firstName: 'James', lastName: 'Carter', specialties: []},
       {id: 2, firstName: 'Helen', lastName: 'Leary', specialties: [{id: 1, name: 'radiology'}]},
     ];
-    vetService.getVets.and.returnValue(of(testVets));
+    vetService.getVets.mockReturnValue(of(testVets));
     fixture = TestBed.createComponent(VetListComponent);
     component = fixture.componentInstance;
   });
@@ -77,32 +77,32 @@ describe('VetListComponent', () => {
 
     expect(vetService.getVets).toHaveBeenCalledTimes(1);
     expect(component.vets).toEqual(testVets);
-    expect(component.isVetDataReceived).toBeTrue();
+    expect(component.isVetDataReceived).toBe(true);
     expect(fixture.nativeElement.textContent).toContain('radiology');
   });
 
   it('sets errorMessage and still marks data as received when loading fails', () => {
-    vetService.getVets.and.returnValue(throwError(() => 'server down'));
+    vetService.getVets.mockReturnValue(throwError(() => 'server down'));
 
     fixture.detectChanges();
 
     expect(component.errorMessage).toBe('server down');
-    expect(component.isVetDataReceived).toBeTrue();
+    expect(component.isVetDataReceived).toBe(true);
   });
 
   it('Delete Vet button removes the vet from the list', () => {
-    vetService.deleteVet.and.returnValue(of(null));
+    vetService.deleteVet.mockReturnValue(of(null));
     fixture.detectChanges();
 
     clickButton('Delete Vet', 0);
 
-    expect(vetService.deleteVet).toHaveBeenCalledOnceWith('1');
+    expect(vetService.deleteVet).toHaveBeenCalledExactlyOnceWith('1');
     expect(component.responseStatus).toBeNull();
     expect(component.vets.map((v) => v.id)).toEqual([2]);
   });
 
   it('keeps the list and sets errorMessage when deletion fails', () => {
-    vetService.deleteVet.and.returnValue(throwError(() => 'delete failed'));
+    vetService.deleteVet.mockReturnValue(throwError(() => 'delete failed'));
     fixture.detectChanges();
 
     component.deleteVet(testVets[0]);

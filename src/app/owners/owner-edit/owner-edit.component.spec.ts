@@ -20,7 +20,7 @@
  * @author Vitaliy Fedoriv
  */
 
-import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
+import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {CUSTOM_ELEMENTS_SCHEMA} from '@angular/core';
 import {FormsModule} from '@angular/forms';
 import {ActivatedRoute, provideRouter, Router} from '@angular/router';
@@ -37,7 +37,7 @@ const routeId = '1';
 describe('OwnerEditComponent', () => {
   let component: OwnerEditComponent;
   let fixture: ComponentFixture<OwnerEditComponent>;
-  let ownerService: jasmine.SpyObj<OwnerService>;
+  let ownerService: {getOwnerById: ReturnType<typeof vi.fn>; updateOwner: ReturnType<typeof vi.fn>};
   let router: Router;
 
   const owner: Owner = {
@@ -50,10 +50,10 @@ describe('OwnerEditComponent', () => {
     pets: [],
   };
 
-  beforeEach(waitForAsync(() => {
-    ownerService = jasmine.createSpyObj<OwnerService>('OwnerService', ['getOwnerById', 'updateOwner']);
-    ownerService.getOwnerById.and.returnValue(of(owner));
-    TestBed.configureTestingModule({
+  beforeEach(async () => {
+    ownerService = {getOwnerById: vi.fn(), updateOwner: vi.fn()};
+    ownerService.getOwnerById.mockReturnValue(of(owner));
+    await TestBed.configureTestingModule({
       schemas: [CUSTOM_ELEMENTS_SCHEMA],
       imports: [FormsModule, OwnerEditComponent],
       providers: [
@@ -62,13 +62,13 @@ describe('OwnerEditComponent', () => {
         {provide: ActivatedRoute, useValue: {snapshot: {params: {id: routeId}}}},
       ],
     }).compileComponents();
-  }));
+  });
 
   beforeEach(() => {
     fixture = TestBed.createComponent(OwnerEditComponent);
     component = fixture.componentInstance;
     router = TestBed.inject(Router);
-    spyOn(router, 'navigate');
+    vi.spyOn(router, 'navigate').mockResolvedValue(true);
   });
 
   it('should create OwnerEditComponent', () => {
@@ -79,12 +79,12 @@ describe('OwnerEditComponent', () => {
   it('loads the owner from the route id on init', () => {
     fixture.detectChanges();
 
-    expect(ownerService.getOwnerById).toHaveBeenCalledOnceWith(routeId as unknown as number);
+    expect(ownerService.getOwnerById).toHaveBeenCalledExactlyOnceWith(routeId as unknown as number);
     expect(component.owner).toEqual(owner);
   });
 
   it('shows the error message when loading the owner fails', () => {
-    ownerService.getOwnerById.and.returnValue(throwError(() => 'owner not found'));
+    ownerService.getOwnerById.mockReturnValue(throwError(() => 'owner not found'));
 
     fixture.detectChanges();
 
@@ -102,33 +102,33 @@ describe('OwnerEditComponent', () => {
   });
 
   it('submits the form to OwnerService.updateOwner and navigates to the owner detail', async () => {
-    ownerService.updateOwner.and.returnValue(of(owner));
+    ownerService.updateOwner.mockReturnValue(of(owner));
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
-    spyOn(component, 'onSubmit').and.callThrough();
+    vi.spyOn(component, 'onSubmit');
 
     fixture.nativeElement.querySelector('button[type="submit"]').click();
 
     expect(component.onSubmit).toHaveBeenCalled();
-    expect(ownerService.updateOwner).toHaveBeenCalledWith(routeId, jasmine.objectContaining({id: 1, firstName: 'James', lastName: 'Carter'}));
+    expect(ownerService.updateOwner).toHaveBeenCalledWith(routeId, expect.objectContaining({id: 1, firstName: 'James', lastName: 'Carter'}));
     expect(router.navigate).toHaveBeenCalledWith(['/owners', 1]);
   });
 
   it('onSubmit updates the owner and clears any previous error', () => {
-    ownerService.updateOwner.and.returnValue(of(owner));
+    ownerService.updateOwner.mockReturnValue(of(owner));
     fixture.detectChanges();
     component.errorMessage = 'stale error';
 
     component.onSubmit(owner);
 
-    expect(ownerService.updateOwner).toHaveBeenCalledOnceWith(routeId, owner);
+    expect(ownerService.updateOwner).toHaveBeenCalledExactlyOnceWith(routeId, owner);
     expect(component.errorMessage).toBeNull();
     expect(router.navigate).toHaveBeenCalledWith(['/owners', 1]);
   });
 
   it('onSubmit sets errorMessage and does not navigate when the update fails', () => {
-    ownerService.updateOwner.and.returnValue(throwError(() => 'update failed'));
+    ownerService.updateOwner.mockReturnValue(throwError(() => 'update failed'));
     fixture.detectChanges();
 
     component.onSubmit(owner);

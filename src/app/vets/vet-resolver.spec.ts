@@ -26,14 +26,14 @@ import {Vet} from './vet';
 
 describe('VetResolver', () => {
   let resolver: VetResolver;
-  let vetService: jasmine.SpyObj<VetService>;
+  let vetService: {getVetById: ReturnType<typeof vi.fn>};
 
   const vet: Vet = {id: 3, firstName: 'Linda', lastName: 'Douglas', specialties: [{id: 2, name: 'surgery'}]};
   const route = {paramMap: convertToParamMap({id: '3'})} as ActivatedRouteSnapshot;
   const state = {} as RouterStateSnapshot;
 
   beforeEach(() => {
-    vetService = jasmine.createSpyObj<VetService>('VetService', ['getVetById']);
+    vetService = {getVetById: vi.fn()};
     TestBed.configureTestingModule({
       providers: [VetResolver, {provide: VetService, useValue: vetService}],
     });
@@ -42,16 +42,16 @@ describe('VetResolver', () => {
 
   it('delegates resolve() to VetService.getVetById() with the route id', () => {
     const vet$ = of(vet);
-    vetService.getVetById.and.returnValue(vet$);
+    vetService.getVetById.mockReturnValue(vet$);
 
     const result = resolver.resolve(route, state);
 
-    expect(vetService.getVetById).toHaveBeenCalledOnceWith('3');
+    expect(vetService.getVetById).toHaveBeenCalledExactlyOnceWith('3');
     expect(result).toBe(vet$);
   });
 
   it('emits the vet returned by the service', () => {
-    vetService.getVetById.and.returnValue(of(vet));
+    vetService.getVetById.mockReturnValue(of(vet));
     let resolved: Vet;
 
     (resolver.resolve(route, state) as Observable<Vet>).subscribe((value) => (resolved = value));

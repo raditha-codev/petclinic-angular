@@ -1,4 +1,4 @@
-import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
+import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {CUSTOM_ELEMENTS_SCHEMA} from '@angular/core';
 import {FormsModule} from '@angular/forms';
 import {of, throwError} from 'rxjs';
@@ -10,16 +10,16 @@ import {PetType} from '../pettype';
 describe('PettypeAddComponent', () => {
   let component: PettypeAddComponent;
   let fixture: ComponentFixture<PettypeAddComponent>;
-  let pettypeService: jasmine.SpyObj<PetTypeService>;
+  let pettypeService: {addPetType: ReturnType<typeof vi.fn>};
 
-  beforeEach(waitForAsync(() => {
-    pettypeService = jasmine.createSpyObj<PetTypeService>('PetTypeService', ['addPetType']);
-    TestBed.configureTestingModule({
+  beforeEach(async () => {
+    pettypeService = {addPetType: vi.fn()};
+    await TestBed.configureTestingModule({
       schemas: [CUSTOM_ELEMENTS_SCHEMA],
       imports: [FormsModule, PettypeAddComponent],
       providers: [{provide: PetTypeService, useValue: pettypeService}],
     }).compileComponents();
-  }));
+  });
 
   beforeEach(() => {
     fixture = TestBed.createComponent(PettypeAddComponent);
@@ -33,7 +33,7 @@ describe('PettypeAddComponent', () => {
 
   it('submits the entered name and emits the created pet type', async () => {
     const created: PetType = {id: 5, name: 'hamster'};
-    pettypeService.addPetType.and.returnValue(of(created));
+    pettypeService.addPetType.mockReturnValue(of(created));
     const emitted: PetType[] = [];
     component.newPetType.subscribe((p: PetType) => emitted.push(p));
 
@@ -46,14 +46,14 @@ describe('PettypeAddComponent', () => {
     fixture.detectChanges();
     fixture.nativeElement.querySelector('button[type="submit"]').click();
 
-    expect(pettypeService.addPetType).toHaveBeenCalledOnceWith(jasmine.objectContaining({id: null, name: 'hamster'}));
+    expect(pettypeService.addPetType).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({id: null, name: 'hamster'}));
     expect(component.pettype).toEqual(created);
     expect(emitted).toEqual([created]);
   });
 
   it('sets errorMessage and does not emit when addPetType fails', () => {
-    pettypeService.addPetType.and.returnValue(throwError(() => 'duplicate name'));
-    const emitSpy = spyOn(component.newPetType, 'emit');
+    pettypeService.addPetType.mockReturnValue(throwError(() => 'duplicate name'));
+    const emitSpy = vi.spyOn(component.newPetType, 'emit');
 
     component.onSubmit({id: 1, name: 'cat'});
 
