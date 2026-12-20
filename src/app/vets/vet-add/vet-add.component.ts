@@ -21,19 +21,18 @@
  */
 
 import { Component, OnInit, inject } from '@angular/core';
-import {Specialty} from '../../specialties/specialty';
-import {SpecialtyService} from 'app/specialties/specialty.service';
-import {Vet} from '../vet';
-import {Router} from '@angular/router';
-import {VetService} from '../vet.service';
+import { Specialty } from '../../specialties/specialty';
+import { SpecialtyService } from 'app/specialties/specialty.service';
+import { Vet } from '../vet';
+import { Router } from '@angular/router';
+import { VetService } from '../vet.service';
 import { FormsModule } from '@angular/forms';
-import { NgIf, NgFor } from '@angular/common';
 
 @Component({
   selector: 'app-vet-add',
   templateUrl: './vet-add.component.html',
   styleUrls: ['./vet-add.component.css'],
-  imports: [FormsModule, NgIf, NgFor]
+  imports: [FormsModule],
 })
 export class VetAddComponent implements OnInit {
   private specialtyService = inject(SpecialtyService);
@@ -53,8 +52,8 @@ export class VetAddComponent implements OnInit {
 
   ngOnInit() {
     this.specialtyService.getSpecialties().subscribe(
-      specialties => this.specialtiesList = specialties,
-      error => this.errorMessage = error as any
+      (specialties) => (this.specialtiesList = specialties),
+      (error) => (this.errorMessage = error as any),
     );
   }
 
@@ -65,11 +64,11 @@ export class VetAddComponent implements OnInit {
       vet.specialties.push(this.selectedSpecialty);
     }
     this.vetService.addVet(vet).subscribe(
-      newVet => {
+      (newVet) => {
         this.vet = newVet;
         this.gotoVetList();
       },
-      error => this.errorMessage = error as any
+      (error) => (this.errorMessage = error as any),
     );
   }
 

@@ -1,10 +1,10 @@
 import { Component, OnInit, inject } from '@angular/core';
-import {PetType} from '../pettype';
-import {Router} from '@angular/router';
-import {PetTypeService} from '../pettype.service';
-import {Specialty} from '../../specialties/specialty';
+import { PetType } from '../pettype';
+import { Router } from '@angular/router';
+import { PetTypeService } from '../pettype.service';
+import { Specialty } from '../../specialties/specialty';
 import { finalize } from 'rxjs/operators';
-import { NgFor, NgIf } from '@angular/common';
+
 import { FormsModule } from '@angular/forms';
 import { PettypeAddComponent } from '../pettype-add/pettype-add.component';
 
@@ -12,7 +12,7 @@ import { PettypeAddComponent } from '../pettype-add/pettype-add.component';
   selector: 'app-pettype-list',
   templateUrl: './pettype-list.component.html',
   styleUrls: ['./pettype-list.component.css'],
-  imports: [NgFor, FormsModule, NgIf, PettypeAddComponent]
+  imports: [FormsModule, PettypeAddComponent],
 })
 export class PettypeListComponent implements OnInit {
   private pettypeService = inject(PetTypeService);
@@ -29,23 +29,29 @@ export class PettypeListComponent implements OnInit {
   }
 
   ngOnInit() {
-    this.pettypeService.getPetTypes().pipe(
-      finalize(() => {
-        this.isPetTypesDataReceived = true;
-      })
-    ).subscribe(
-      pettypes => this.pettypes = pettypes,
-      error => this.errorMessage = error as any
+    this.pettypeService
+      .getPetTypes()
+      .pipe(
+        finalize(() => {
+          this.isPetTypesDataReceived = true;
+        }),
+      )
+      .subscribe(
+        (pettypes) => (this.pettypes = pettypes),
+        (error) => (this.errorMessage = error as any),
       );
   }
 
   deletePettype(pettype: PetType) {
     this.pettypeService.deletePetType(pettype.id.toString()).subscribe(
-      response => {
+      (response) => {
         this.responseStatus = response;
-        this.pettypes = this.pettypes.filter(currentItem => !(currentItem.id === pettype.id));
+        this.pettypes = this.pettypes.filter(
+          (currentItem) => !(currentItem.id === pettype.id),
+        );
       },
-      error => this.errorMessage = error as any);
+      (error) => (this.errorMessage = error as any),
+    );
   }
 
   onNewPettype(newPetType: Specialty) {

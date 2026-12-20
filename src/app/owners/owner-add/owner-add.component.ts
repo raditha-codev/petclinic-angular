@@ -21,17 +21,16 @@
  */
 
 import { Component, OnInit, inject } from '@angular/core';
-import {OwnerService} from '../owner.service';
-import {Owner} from '../owner';
-import {Router} from '@angular/router';
+import { OwnerService } from '../owner.service';
+import { Owner } from '../owner';
+import { Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
-import { NgIf } from '@angular/common';
 
 @Component({
   selector: 'app-owner-add',
   templateUrl: './owner-add.component.html',
   styleUrls: ['./owner-add.component.css'],
-  imports: [FormsModule, NgIf]
+  imports: [FormsModule],
 })
 export class OwnerAddComponent implements OnInit {
   private ownerService = inject(OwnerService);
@@ -44,22 +43,20 @@ export class OwnerAddComponent implements OnInit {
     this.owner = {} as Owner;
   }
 
-  ngOnInit() {
-  }
+  ngOnInit() {}
 
   onSubmit(owner: Owner) {
     owner.id = null;
     this.ownerService.addOwner(owner).subscribe(
-      newOwner => {
+      (newOwner) => {
         this.owner = newOwner;
         this.gotoOwnersList();
       },
-      error => this.errorMessage = error as any
+      (error) => (this.errorMessage = error as any),
     );
   }
 
   gotoOwnersList() {
     this.router.navigate(['/owners']);
   }
-
 }
